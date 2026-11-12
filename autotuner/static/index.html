@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoTuner</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --line: #262b36; --text: #e6e8ee; --muted: #8b93a7;
+    --accent: #ff6a1a; --ok: #2fbf71; --warn: #f2b33d; --bad: #ef4c4c; --blue: #4aa3ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .5px; }
+  header h1 span { color: var(--accent); }
+  #conn { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); display: inline-block; }
+  .dot.on { background: var(--ok); }
+  nav { display: flex; gap: 4px; padding: 10px 20px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { background: none; border: 0; color: var(--muted); padding: 10px 14px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  nav button.active { color: var(--text); border-color: var(--accent); }
+  main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  section { display: none; } section.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .gauge .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  .gauge .val { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .gauge .unit { font-size: 13px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+  .bar { height: 5px; background: var(--line); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  .big { grid-column: span 2; } .big .val { font-size: 46px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  input, select { background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 8px 10px; border-radius: 6px; font: inherit; width: 140px; }
+  .btn { background: var(--accent); color: #111; border: 0; padding: 9px 16px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.sec { background: var(--line); color: var(--text); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .t-OK { background: #1d3b2b; color: var(--ok); } .t-WARNUNG { background: #3d3216; color: var(--warn); }
+  .t-FEHLER { background: #3e1d1d; color: var(--bad); } .t-INFO { background: #1c2a3d; color: var(--blue); }
+  .muted { color: var(--muted); } .mono { font-family: ui-monospace, Consolas, monospace; }
+  .note { border-left: 3px solid var(--warn); padding: 10px 14px; background: #1d1a12; border-radius: 4px; margin: 14px 0; font-size: 14px; }
+  .note.red { border-color: var(--bad); background: #1e1313; }
+  canvas { width: 100%; height: 360px; display: block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } .big { grid-column: span 1; } }
+  .progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 10px 0; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); }
+  .legend span { margin-right: 14px; font-size: 13px; }
+  .legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AUTO<span>TUNER</span></h1>
+  <div id="car" class="muted"></div>
+  <div id="conn"><span class="dot" id="dot"></span><span id="connText">verbinde …</span></div>
+</header>
+<nav>
+  <button data-tab="live" class="active">Live-Daten</button>
+  <button data-tab="check">Tuning-Check</button>
+  <button data-tab="dyno">Leistungsmessung</button>
+  <button data-tab="tune">Leistung steigern</button>
+  <button data-tab="dtc">Fehlerspeicher</button>
+</nav>
+<main>
+  <!-- LIVE -->
+  <section id="live" class="active">
+    <div class="grid" id="gauges"></div>
+  </section>
+
+  <!-- CHECK -->
+  <section id="check">
+    <div class="card">
+      <h2>Ist der Motor bereit für mehr Leistung?</h2>
+      <p class="muted">Motor warmfahren (Kühlwasser ≥ 80 °C), dann Prüfung starten. Geprüft werden Fehlerspeicher, Temperaturen, Gemisch und Batterie.</p>
+      <button class="btn" id="runCheck">Prüfung starten</button>
+      <div id="checkOut" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <!-- DYNO -->
+  <section id="dyno">
+    <div class="card">
+      <h2>Leistungsmessung per Messfahrt</h2>
+      <div class="note red"><b>Nur auf abgesperrter Strecke oder Prüfgelände!</b> Nicht im öffentlichen Straßenverkehr.
+        Ablauf: 3. Gang, ca. 2000 U/min rollen, Messung starten, Vollgas bis kurz vor den Begrenzer, dann Gas weg.</div>
+      <div class="row">
+        <label class="f">Bezeichnung<input id="dLabel" placeholder="z. B. Serie"></label>
+        <label class="f">Masse inkl. Fahrer (kg)<input id="dMass" type="number" value="1450"></label>
+        <label class="f">cw × Fläche (m²)<input id="dCda" type="number" step="0.01" value="0.68"></label>
+        <label class="f">Antrieb
+          <select id="dEff"><option value="0.85">Front/Heck</option><option value="0.80">Allrad</option></select></label>
+        <label class="f">Dauer (s)<input id="dSec" type="number" value="20"></label>
+        <button class="btn" id="dStart">Messung starten</button>
+      </div>
+      <div class="progress"><div id="dProg"></div></div>
+      <div id="dMsg" class="muted"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="legend" id="dLegend"></div>
+      <canvas id="dChart"></canvas>
+      <div id="dTable" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- TUNE -->
+  <section id="tune">
+    <div class="two">
+      <div class="card">
+        <h2>Dein Fahrzeug</h2>
+        <table id="infoTable"></table>
+      </div>
+      <div class="card">
+        <h2>Was ist realistisch?</h2>
+        <div class="row">
+          <label class="f">Serien-PS<input id="pHp" type="number" value="150"></label>
+          <label class="f">Serien-Nm<input id="pNm" type="number" value="250"></label>
+          <label class="f">Motor
+            <select id="pEng">
+              <option value="turbo_benzin">Turbo-Benziner</option>
+              <option value="turbo_diesel">Turbo-Diesel</option>
+              <option value="sauger">Saugmotor</option>
+              <option value="elektro">Elektro</option>
+            </select></label>
+          <button class="btn" id="pRun">Berechnen</button>
+        </div>
+        <div id="pOut"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>So programmierst du dein Steuergerät</h2>
+      <p class="muted">Diese Werkzeuge passen zu deinem Fahrzeug. Prüfe die Kompatibilität immer mit der angezeigten Software-Kennung beim Anbieter.</p>
+      <div id="tools"></div>
+      <h2 style="margin-top:20px">Ablauf</h2>
+      <ol>
+        <li><b>Tuning-Check</b>: Motor muss fehlerfrei und gesund sein.</li>
+        <li><b>Messfahrt vorher</b> (Leistungsmessung, Bezeichnung „Serie“).</li>
+        <li><b>Original-Software sichern</b> mit dem Flash-Werkzeug, bevor irgendetwas geschrieben wird.</li>
+        <li><b>Flashen</b>: Ladegerät (≥ 10 A) anschließen, Zündung an, Motor aus, Laptop am Netzteil. Nicht unterbrechen.</li>
+        <li><b>Tuning-Check und Messfahrt nachher</b>: Vergleich wird automatisch angezeigt.</li>
+        <li><b>TÜV-Eintragung</b> und Versicherung informieren.</li>
+      </ol>
+      <div class="note" id="legal"></div>
+    </div>
+  </section>
+
+  <!-- DTC -->
+  <section id="dtc">
+    <div class="card">
+      <h2>Fehlerspeicher</h2>
+      <div class="row">
+        <button class="btn" id="dtcRead">Auslesen</button>
+        <button class="btn sec" id="dtcClear">Fehler löschen</button>
+      </div>
+      <div id="dtcOut"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const api = async (path, body) => {
+  const r = await fetch(path, body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button, section").forEach((e) => e.classList.remove("active"));
+  b.classList.add("active"); $("#" + b.dataset.tab).classList.add("active");
+  if (b.dataset.tab === "dyno") drawDyno();
+});
+
+// ---------- Live ----------
+const GAUGES = [
+  { k: "rpm", label: "Drehzahl", unit: "U/min", max: 7000, big: true, d: 0 },
+  { k: "boost_bar", label: "Ladedruck", unit: "bar", max: 2.0, big: true, d: 2 },
+  { k: "speed", label: "Geschwindigkeit", unit: "km/h", max: 260, d: 0 },
+  { k: "throttle", label: "Gaspedal", unit: "%", max: 100, d: 0 },
+  { k: "load", label: "Motorlast", unit: "%", max: 100, d: 0 },
+  { k: "timing", label: "Zündung", unit: "°", max: 40, d: 1 },
+  { k: "iat", label: "Ansaugluft", unit: "°C", max: 80, d: 0 },
+  { k: "coolant", label: "Kühlwasser", unit: "°C", max: 120, d: 0 },
+  { k: "oil", label: "Öl", unit: "°C", max: 140, d: 0 },
+  { k: "maf", label: "Luftmasse", unit: "g/s", max: 250, d: 1 },
+  { k: "stft", label: "Gemisch kurz", unit: "%", max: 25, d: 1 },
+  { k: "ltft", label: "Gemisch lang", unit: "%", max: 25, d: 1 },
+  { k: "voltage", label: "Batterie", unit: "V", max: 15, d: 1 },
+];
+$("#gauges").innerHTML = GAUGES.map((g) => `
+  <div class="card gauge ${g.big ? "big" : ""}" id="g-${g.k}">
+    <div class="label">${g.label}</div>
+    <div class="val"><span>–</span><span class="unit">${g.unit}</span></div>
+    <div class="bar"><div></div></div>
+  </div>`).join("");
+
+async function pollLive() {
+  try {
+    const v = await api("/api/live");
+    for (const g of GAUGES) {
+      const el = $("#g-" + g.k); const x = v[g.k];
+      el.style.display = x === undefined ? "none" : "";
+      if (x === undefined || x === null) continue;
+      el.querySelector(".val span").textContent = Number(x).toFixed(g.d);
+      el.querySelector(".bar div").style.width = Math.max(0, Math.min(100, Math.abs(x) / g.max * 100)) + "%";
+    }
+  } catch (e) {}
+  setTimeout(pollLive, 200);
+}
+
+// ---------- Status / Info ----------
+let info = {};
+async function pollStatus() {
+  try {
+    const s = await api("/api/status");
+    $("#dot").classList.toggle("on", s.connected);
+    $("#connText").textContent = s.connected ? `verbunden · ${s.target}` : `nicht verbunden: ${s.error || ""}`;
+    if (s.info && s.info.vin !== info.vin) { info = s.info; renderInfo(); }
+  } catch (e) { $("#connText").textContent = "Programm nicht erreichbar"; $("#dot").classList.remove("on"); }
+  setTimeout(pollStatus, 2000);
+}
+function renderInfo() {
+  $("#car").textContent = [info.brand, info.year].filter(Boolean).join(" · ");
+  const rows = [
+    ["Marke", info.brand || "unbekannt"], ["Baujahr", info.year || "unbekannt"],
+    ["Fahrgestellnr.", `<span class="mono">${esc(info.vin || "nicht auslesbar")}</span>`],
+    ["Software-Kennung", `<span class="mono">${esc((info.calids || []).join(", ") || "nicht auslesbar")}</span>`],
+    ["Prüfsumme (CVN)", `<span class="mono">${esc((info.cvns || []).join(", ") || "–")}</span>`],
+    ["Protokoll", esc(info.protocol)], ["Adapter", esc(info.adapter)],
+  ];
+  $("#infoTable").innerHTML = rows.map(([a, b]) => `<tr><th>${a}</th><td>${typeof b === "string" && b.startsWith("<") ? b : esc(b)}</td></tr>`).join("");
+  const tools = info.tools || [];
+  $("#tools").innerHTML = tools.length ? `<table><tr><th>Werkzeug</th><th>Passt für</th><th>Hinweis</th></tr>` +
+    tools.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.covers)}</td><td class="muted">${esc(t.how)}</td></tr>`).join("") + "</table>"
+    : `<p>Für dieses Fahrzeug ist keine Leistungssteigerung per OBD möglich.</p>`;
+  $("#legal").textContent = info.legal || "";
+}
+
+// ---------- Check ----------
+$("#runCheck").onclick = async () => {
+  $("#checkOut").innerHTML = "Prüfe …";
+  try {
+    const r = await api("/api/check");
+    $("#checkOut").innerHTML = "<table>" + r.checks.map(([s, n, d]) =>
+      `<tr><td><span class="tag t-${s}">${s}</span></td><td><b>${esc(n)}</b></td><td>${esc(d)}</td></tr>`).join("") + "</table>" +
+      (r.ok ? `<p style="color:var(--ok)"><b>✔ Fahrzeug bereit für Leistungssteigerung.</b></p>`
+            : `<p style="color:var(--bad)"><b>✘ Erst die Probleme beheben, dann tunen!</b></p>`);
+  } catch (e) { $("#checkOut").textContent = e.message; }
+};
+
+// ---------- DTC ----------
+async function readDtc() {
+  $("#dtcOut").innerHTML = "Lese …";
+  try {
+    const r = await api("/api/dtc");
+    const all = r.stored.map((x) => [...x, "gespeichert"]).concat(r.pending.map((x) => [...x, "sporadisch"]));
+    $("#dtcOut").innerHTML = all.length ? "<table><tr><th>Code</th><th>Bedeutung</th><th>Art</th></tr>" +
+      all.map(([c, d, t]) => `<tr><td class="mono"><b>${esc(c)}</b></td><td>${esc(d)}</td><td class="muted">${t}</td></tr>`).join("") + "</table>"
+      : `<p style="color:var(--ok)">Keine Fehler gespeichert.</p>`;
+  } catch (e) { $("#dtcOut").textContent = e.message; }
+}
+$("#dtcRead").onclick = readDtc;
+$("#dtcClear").onclick = async () => {
+  if (!confirm("Fehlerspeicher löschen? Motor aus, Zündung an. Fehler kommen wieder, wenn die Ursache nicht behoben ist.")) return;
+  try { await api("/api/dtc/clear", {}); } catch (e) { alert(e.message); }
+  readDtc();
+};
+
+// ---------- Plan ----------
+$("#pRun").onclick = async () => {
+  const eng = $("#pEng").value;
+  if (eng === "elektro") { $("#pOut").innerHTML = "<p>Elektroautos lassen sich nicht per OBD-Software tunen.</p>"; return; }
+  try {
+    const r = await api("/api/plan", { hp: +$("#pHp").value, nm: +$("#pNm").value, engine: eng });
+    $("#pOut").innerHTML = `<p>Mit Software-Optimierung (Stage 1) realistisch:</p>
+      <div class="grid"><div class="card gauge"><div class="label">Leistung</div><div class="val" style="font-size:26px">${r.hp[0]}–${r.hp[1]}<span class="unit">PS</span></div></div>
+      <div class="card gauge"><div class="label">Drehmoment</div><div class="val" style="font-size:26px">${r.nm[0]}–${r.nm[1]}<span class="unit">Nm</span></div></div></div>` +
+      (eng === "sauger" ? `<p class="muted">Bei Saugmotoren bringt Software allein wenig. Mehr bringen Nockenwellen, Ansaugung/Abgasanlage mit Abstimmung oder ein Kompressor-Kit.</p>` : "") +
+      `<p class="muted">Mehr als Stage 1 braucht Hardware (Ladeluftkühler, Turbo, Kupplung, Bremsen) und eine individuelle Abstimmung auf dem Prüfstand.</p>`;
+  } catch (e) { $("#pOut").textContent = e.message; }
+};
+
+// ---------- Dyno ----------
+let dynoResults = [];
+const COLORS = ["#ff6a1a", "#4aa3ff", "#2fbf71", "#c77dff", "#f2b33d"];
+$("#dStart").onclick = async () => {
+  try {
+    await api("/api/dyno/start", { label: $("#dLabel").value, mass: +$("#dMass").value, cda: +$("#dCda").value,
+      eff: +$("#dEff").value, seconds: +$("#dSec").value });
+    pollDyno();
+  } catch (e) { $("#dMsg").textContent = e.message; }
+};
+async function pollDyno() {
+  const s = await api("/api/dyno");
+  $("#dProg").style.width = (s.progress * 100) + "%";
+  $("#dMsg").textContent = s.message;
+  $("#dStart").disabled = s.running;
+  if (s.results.length !== dynoResults.length) { dynoResults = s.results; drawDyno(); }
+  if (s.running) setTimeout(pollDyno, 300);
+}
+function drawDyno() {
+  const c = $("#dChart"), dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if (!W) return;
+  c.width = W * dpr; c.height = H * dpr;
+  const x = c.getContext("2d"); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  const pad = { l: 50, r: 50, t: 14, b: 32 };
+  const all = dynoResults.flatMap((r) => r.curve);
+  if (!all.length) { x.fillStyle = "#8b93a7"; x.font = "14px system-ui"; x.fillText("Noch keine Messung.", pad.l, 40); $("#dLegend").innerHTML = ""; $("#dTable").innerHTML = ""; return; }
+  const rMin = Math.min(...all.map((p) => p.rpm)), rMax = Math.max(...all.map((p) => p.rpm));
+  const yMax = Math.ceil(Math.max(...all.map((p) => Math.max(p.hp, p.nm))) / 50) * 50;
+  const X = (r) => pad.l + (r - rMin) / (rMax - rMin || 1) * (W - pad.l - pad.r);
+  const Y = (v) => H - pad.b - v / yMax * (H - pad.t - pad.b);
+  x.strokeStyle = "#262b36"; x.fillStyle = "#8b93a7"; x.font = "12px system-ui"; x.lineWidth = 1;
+  for (let v = 0; v <= yMax; v += 50) { x.beginPath(); x.moveTo(pad.l, Y(v)); x.lineTo(W - pad.r, Y(v)); x.stroke(); x.fillText(v, 10, Y(v) + 4); }
+  for (let r = Math.ceil(rMin / 1000) * 1000; r <= rMax; r += 1000) x.fillText(r, X(r) - 14, H - 10);
+  x.fillText("PS / Nm", 6, 10); x.fillText("U/min", W - 45, H - 10);
+  dynoResults.forEach((res, i) => {
+    const col = COLORS[i % COLORS.length];
+    for (const [key, dash] of [["hp", []], ["nm", [6, 4]]]) {
+      x.strokeStyle = col; x.lineWidth = 2.5; x.setLineDash(dash); x.beginPath();
+      res.curve.forEach((p, j) => j ? x.lineTo(X(p.rpm), Y(p[key])) : x.moveTo(X(p.rpm), Y(p[key])));
+      x.stroke();
+    }
+    x.setLineDash([]);
+  });
+  $("#dLegend").innerHTML = dynoResults.map((r, i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(r.label)}</span>`).join("") +
+    `<span class="muted">durchgezogen = PS, gestrichelt = Nm</span>`;
+  const base = dynoResults[0];
+  $("#dTable").innerHTML = "<table><tr><th>Messung</th><th>Leistung</th><th>Drehmoment</th><th>am Rad</th><th>vs. erste</th></tr>" +
+    dynoResults.map((r) => `<tr><td>${esc(r.label)}</td><td><b>${r.peak_hp.toFixed(0)} PS</b> <span class="muted">@ ${r.peak_hp_rpm.toFixed(0)}</span></td>
+      <td><b>${r.peak_nm.toFixed(0)} Nm</b> <span class="muted">@ ${r.peak_nm_rpm.toFixed(0)}</span></td><td>${r.wheel_hp.toFixed(0)} PS</td>
+      <td>${r === base ? "–" : `${(r.peak_hp - base.peak_hp >= 0 ? "+" : "")}${(r.peak_hp - base.peak_hp).toFixed(0)} PS / ${(r.peak_nm - base.peak_nm >= 0 ? "+" : "")}${(r.peak_nm - base.peak_nm).toFixed(0)} Nm`}</td></tr>`).join("") + "</table>";
+}
+window.addEventListener("resize", drawDyno);
+
+pollStatus(); pollLive(); pollDyno();
+</script>
+</body>
+</html>

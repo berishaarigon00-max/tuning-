@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hey Claude</string>
+    <string name="a11y_label">Hey Claude – Sprachmodus antippen</string>
+    <string name="a11y_desc">Tippt direkt nach „Hey Claude“ automatisch auf den Sprachmodus-Knopf in der Claude-App. Beobachtet nur die Claude-App und nur für wenige Sekunden nach dem Aktivierungswort.</string>
+</resources>

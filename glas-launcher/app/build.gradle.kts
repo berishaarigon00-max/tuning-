@@ -11,8 +11,8 @@ android {
         applicationId = "de.glas.launcher"
         minSdk = 31 // Android 12+: Unschärfe-Effekte (Galaxy S22 und neuer)
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     buildTypes {

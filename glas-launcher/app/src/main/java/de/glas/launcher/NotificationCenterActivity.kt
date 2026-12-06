@@ -40,6 +40,10 @@ open class NotificationCenterActivity : Activity() {
     protected open val lockMode = false
     private lateinit var frame: FrameLayout
     private var lockGlyph: GlyphView? = null
+    private lateinit var dateView: TextClock
+    private lateinit var clockView: TextClock
+    private var lockBg: ImageView? = null
+    private var nextEvent = "wake"
     private lateinit var scroll: ScrollView
     private lateinit var col: LinearLayout
     private lateinit var listBox: LinearLayout
@@ -71,7 +75,17 @@ open class NotificationCenterActivity : Activity() {
         col = Ui.vbox(this).apply { isClickable = true; setOnClickListener { if (!lockMode) finish() } }
         scroll.addView(col, FrameLayout.LayoutParams(-1, -1))
         frame = FrameLayout(this)
-        if (lockMode) frame.setBackgroundColor(0x33000000)
+        if (lockMode) {
+            lockBg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+            frame.addView(lockBg, FrameLayout.LayoutParams(-1, -1))
+            frame.addView(View(this).apply { setBackgroundColor(0x33000000) }, FrameLayout.LayoutParams(-1, -1))
+            // Lang drücken → Sperrbildschirm anpassen (vorher entsperren, wie beim Original)
+            col.setOnLongClickListener {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                unlockThen { startActivity(Intent(this, LockGalleryActivity::class.java)) }; true
+            }
+            col.setOnClickListener { if (LockStyles.active(this).shuffle == "tap") { nextEvent = "tap"; applyLockStyle() } }
+        }
         frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
         scroll.setOnApplyWindowInsetsListener { _, ins ->
@@ -84,17 +98,19 @@ open class NotificationCenterActivity : Activity() {
         }
 
         // Uhr & Datum
-        col.addView(TextClock(this).apply {
+        dateView = TextClock(this).apply {
             format24Hour = "EEEE, d. MMMM"; format12Hour = "EEEE, d. MMMM"
             textSize = 19f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)
-        }, Ui.llp(-1, -2))
-        col.addView(TextClock(this).apply {
+        }
+        col.addView(dateView, Ui.llp(-1, -2))
+        clockView = TextClock(this).apply {
             format24Hour = "H:mm"; format12Hour = "h:mm"
             textSize = if (lockMode) 112f else 92f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 700, false)
             letterSpacing = -0.02f
-        }, Ui.llp(-1, -2, b = 18.dp))
+        }
+        col.addView(clockView, Ui.llp(-1, -2, b = 18.dp))
         if (lockMode) col.addView(LockExtras.widgets(this), Ui.llp(-1, -2, b = 22.dp))
         listBox = Ui.vbox(this)
         if (lockMode) col.addView(View(this), Ui.llp(-1, 0, 1f)) // Mitteilungen nach unten schieben
@@ -106,8 +122,27 @@ open class NotificationCenterActivity : Activity() {
             .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0.9f, 0.3f, 1f)).start()
     }
 
+    /** Gewählten Sperrbildschirm (Hintergrund, Uhr-Schrift, Farbe) anwenden. */
+    private fun applyLockStyle() {
+        val bg = lockBg ?: return
+        val cfg = LockStyles.active(this)
+        when (cfg.type) {
+            LockStyles.COLOR -> { bg.setImageDrawable(null); bg.background = LockStyles.gradient(cfg.colors) }
+            LockStyles.PHOTO, LockStyles.SHUFFLE -> {
+                bg.background = null
+                bg.setImageBitmap(LockStyles.currentImage(this, cfg, nextEvent)?.let { LockStyles.decode(it, resources.displayMetrics.heightPixels) })
+            }
+            else -> { bg.setImageDrawable(null); bg.background = null }
+        }
+        nextEvent = "show"
+        LockStyles.styleClock(clockView, dateView, cfg)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (lockMode) nextEvent = "wake" }
+
     override fun onResume() {
         super.onResume(); BadgeService.listeners += listener; render()
+        if (lockMode) applyLockStyle()
         lockGlyph?.set(if (getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) "lockclosed" else "lockopen", Color.WHITE)
     }
 

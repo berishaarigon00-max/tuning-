@@ -525,7 +525,7 @@ class SettingsActivity : Activity() {
 
     private fun Page.lockPage() {
         val edge = EdgeService.enabled(this@SettingsActivity)
-        text("Große Uhr, Datum, kleine Widgets (Akku, Wecker), deine Mitteilungen unten sowie Taschenlampe und Kamera. Zum Öffnen nach oben wischen.")
+        text("Große Uhr, Datum, kleine Widgets (Akku, Wecker), deine Mitteilungen unten sowie Taschenlampe und Kamera. Zum Öffnen nach oben wischen. Lang auf den Sperrbildschirm drücken, um Hintergrund, Fotoshuffle, Schrift und Farbe zu ändern.")
         group(footer = "Der Glas-Sperrbildschirm liegt über dem Samsung-Sperrbildschirm. Beim Hochwischen fragt Android wie gewohnt nach PIN, Muster oder Fingerabdruck – deine Sicherheit bleibt beim System. " +
             "Entsperrst du schon vorher mit Fingerabdruck oder Gesicht, zeigt das Schloss oben „offen“ und ein Wisch genügt.") {
             toggle("Glas-Sperrbildschirm", 0xFF5856D6.toInt() to "lockclosed", key = "lock_screen", def = false,
@@ -533,7 +533,9 @@ class SettingsActivity : Activity() {
                 if (on && !edge) { Toast.makeText(this@SettingsActivity, "Bitte zuerst die Glas-Bedienungshilfe einschalten", Toast.LENGTH_LONG).show()
                     sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
             }
-            nav("Vorschau ansehen", 0xFF007AFF.toInt() to "photo") {
+            nav("Sperrbildschirme & Hintergründe", 0xFFFF9500.toInt() to "photo", LockStyles.TYPE_NAMES[LockStyles.active(this@SettingsActivity).type]) {
+                startActivity(Intent(this@SettingsActivity, LockGalleryActivity::class.java)) }
+            nav("Vorschau ansehen", 0xFF007AFF.toInt() to "lockclosed") {
                 startActivity(Intent(this@SettingsActivity, LockScreenActivity::class.java)) }
         }
         if (!edge) group {

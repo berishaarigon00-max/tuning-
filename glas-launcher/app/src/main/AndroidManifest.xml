@@ -82,6 +82,13 @@
             android:showWhenLocked="true" android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity android:name=".LockGalleryActivity" android:exported="false"
+            android:theme="@style/Theme.Glas.Settings" android:screenOrientation="portrait"
+            android:taskAffinity="de.glas.launcher.lock" />
+        <activity android:name=".LockEditorActivity" android:exported="false"
+            android:theme="@style/Theme.Glas.Settings" android:screenOrientation="portrait"
+            android:taskAffinity="de.glas.launcher.lock" />
+
         <service
             android:name=".EdgeService"
             android:exported="false"

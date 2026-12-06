@@ -88,3 +88,12 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
 - **Home-Balken** (Einstellungen → Navigationsleiste): ein schmaler Balken statt der Tasten. Die Gesten kommen von Samsung („Wischgesten“, „Gestenhinweis“ aus).
 - **Darstellung**: Symbol-Stile Standard, Dunkel, Klar und Getönt sowie ein Glas-Regler von klar bis getönt.
 - **Kontrollzentrum** mit senkrechten Seiten: Favoriten, Musik und Verbindungen.
+
+## Neu in Version 1.4
+
+- **Sperrbildschirm anpassen:** lang auf den Sperrbildschirm drücken (vorher wird entsperrt) oder Einstellungen → Sperrbildschirm.
+  - In der Galerie mehrere Sperrbildschirme anlegen, zum Wechseln antippen, zum Löschen lang drücken.
+  - Typen: **Foto**, **Fotoshuffle** (bis 50 Fotos), **Farbverlauf** und **Android-Hintergrund**.
+  - Fotoshuffle wechselt beim Einschalten, beim Tippen, stündlich oder täglich.
+  - Uhr antippen: 6 Schriften und 8 Farben, darunter eine durchscheinende Glas-Uhr.
+  - Bei „Fertig“: als **Hintergrundpaar** (Sperr- und Startbildschirm) oder nur für den Sperrbildschirm festlegen.

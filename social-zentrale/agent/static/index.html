@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social-Zentrale</title>
+<style>
+:root{--bg:#0f1014;--card:#191b22;--line:#2a2d38;--grid:#23262f;--text:#ecedf2;--mute:#9a9db0;--accent:#25f4ee;--pink:#fe2c55;
+--ok:#3ddc84;--warn:#ffb020;--err:#ff6b78;
+/* Plattformfarben: feste kategorische Reihenfolge, für dunkle Fläche geprüft */
+--c-tiktok:#338ced;--c-instagram:#e76624;--c-youtube:#00a888;--c-facebook:#d28e05}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:19px;margin:0}h1 span{color:var(--pink)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.pill{padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.pill.ok{color:var(--text)}.pill.bad{color:var(--warn);border-color:#5a4a2b}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;color:var(--mute);padding:12px 12px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.on{color:var(--text);border-color:var(--accent)}
+main{max-width:1150px;margin:0 auto;padding:20px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;min-width:0}
+.card h2{font-size:16px;margin:0 0 12px}.card h3{font-size:14px;margin:14px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+label.inl{display:inline-flex;align-items:center;gap:6px;color:var(--text);margin:4px 12px 4px 0}
+input,select,textarea{width:100%;background:#0f1014;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+input[type=checkbox]{width:auto;margin:0}
+textarea{resize:vertical;min-height:70px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}}
+.btn{background:#262935;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:#444a5c}.btn.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.cy{background:transparent;border-color:var(--accent);color:var(--accent)}.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.mute{color:var(--mute);font-size:13px}.err{color:var(--err);font-size:13px}.okc{color:var(--ok)}
+.hint{background:#1f2230;border-left:3px solid var(--accent);padding:10px 12px;border-radius:6px;font-size:14px;margin:8px 0}
+.hint.warn{border-color:var(--warn)}
+code{background:#262935;padding:1px 5px;border-radius:4px;word-break:break-all}
+a{color:var(--accent)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+/* Upload & Beiträge */
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.item{display:grid;grid-template-columns:140px 1fr;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+@media(max-width:640px){.item{grid-template-columns:1fr}}
+video{width:140px;max-height:250px;border-radius:8px;background:#000}
+.st{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#262935;margin-left:6px}
+.st.neu{color:var(--mute)}.st.text_fertig{color:var(--warn)}.st.freigegeben{color:var(--accent)}
+.st.wird_gepostet{color:#b18cff}.st.gepostet{color:var(--ok)}.st.teilweise{color:var(--warn)}.st.fehler{color:var(--err)}
+.ptabs{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.ptab{background:#13151b;border:1px solid var(--line);border-radius:8px 8px 0 0;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+.ptab.on{color:var(--text);border-bottom-color:#13151b;background:#13151b}
+.ppane{background:#13151b;border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:4px 12px 12px}
+.res{font-size:13px;margin-top:4px}
+.bar{height:6px;background:#262935;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent)}
+/* Dashboard */
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font-size:26px;font-weight:600;margin-top:2px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pcard{background:#13151b;border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
+.pcard .big{font-size:22px;font-weight:600}
+.delta{font-size:13px}.delta.up{color:var(--ok)}.delta.down{color:var(--err)}
+.spark{width:100%;height:70px;display:block;margin-top:8px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.heat td.c{text-align:center;font-size:12px;border:2px solid var(--card);border-radius:5px;min-width:46px;cursor:default}
+.heat td.c.e{background:#1d2028}
+.legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:10px;border-radius:2px}
+#tip{position:fixed;pointer-events:none;background:#0b0c10;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;display:none;z-index:10;max-width:260px}
+/* Kalender */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .d{background:#13151b;border:1px solid var(--line);border-radius:8px;min-height:96px;padding:6px;font-size:12px;min-width:0}
+.cal .d.today{border-color:var(--accent)}.cal .d.past{opacity:.6}
+.cal .h{color:var(--mute);margin-bottom:4px}
+.cal .ev{background:#262935;border-radius:5px;padding:3px 5px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;gap:4px;align-items:center}
+.cal .ev.auto{border:1px dashed #444a5c;background:transparent}
+@media(max-width:760px){.cal{grid-template-columns:repeat(2,1fr)}.cal .wd{display:none}}
+.log div{padding:6px 0;border-top:1px solid var(--line);font-size:14px}.log .error{color:var(--err)}
+.idea{border-top:1px solid var(--line);padding:12px 0}.idea:first-child{border-top:0}
+.chip{display:inline-block;background:#262935;border-radius:6px;padding:2px 8px;margin:2px;font-size:13px;color:var(--accent)}
+.conn{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#262935;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;max-width:90vw;z-index:20}
+details summary{cursor:pointer;color:var(--accent);font-size:14px;margin-top:8px}
+details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Social<span>-Zentrale</span></h1>
+  <div class="pills" id="pills"></div>
+</header>
+<nav id="nav">
+  <button data-tab="uebersicht" class="on">Übersicht</button>
+  <button data-tab="planen">Planen &amp; Posten</button>
+  <button data-tab="kalender">Kalender</button>
+  <button data-tab="ideen">Ideen</button>
+  <button data-tab="berichte">Berichte</button>
+  <button data-tab="verbindungen">Verbindungen</button>
+  <button data-tab="einstellungen">Einstellungen</button>
+  <button data-tab="protokoll">Protokoll</button>
+</nav>
+<main>
+
+<!-- ============ ÜBERSICHT ============ -->
+<section id="tab-uebersicht">
+  <div class="row" style="margin-bottom:14px">
+    <select id="days" style="width:auto">
+      <option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option>
+      <option value="90">Letzte 90 Tage</option><option value="365">Letzte 12 Monate</option>
+    </select>
+    <button class="btn" id="btnRefresh">Statistiken aktualisieren</button>
+    <span class="mute" id="statsAt"></span>
+  </div>
+  <div id="dashEmpty" class="hint warn" hidden>Noch keine Statistiken. Verbinde unter <b>Verbindungen</b> mindestens eine Plattform – die Zahlen werden dann automatisch alle 6 Stunden geholt.</div>
+  <div class="grid4" id="kpis" style="margin-bottom:16px"></div>
+  <div class="card"><h2>Plattformen</h2><div class="pcards" id="pcards"></div>
+    <div class="mute" style="margin-top:8px">Engagement = (Likes + Kommentare + Geteilt) ÷ Aufrufe. Der Follower-Verlauf entsteht ab dem zweiten Abruf (einmal pro Tag gespeichert).</div></div>
+  <div class="card"><h2>Top-Posts</h2><div class="tw"><table id="topPosts"></table></div>
+    <div class="mute" style="margin-top:6px">Leistung = Aufrufe (bei Facebook: Interaktionen) im Vergleich zum Durchschnittspost derselben Plattform. 2,0× = doppelt so gut wie üblich.</div></div>
+  <div class="card"><h2>Beste Postzeiten</h2><div class="tw"><table class="heat" id="heat"></table></div>
+    <div class="legend" id="heatLegend"></div><div class="mute" id="heatInfo" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="btnUseTimes">Beste Zeiten in den Zeitplan übernehmen</button></div></div>
+  <div class="card"><h2>Einschätzung von Claude</h2>
+    <div class="row"><button class="btn pri" id="btnAnalyze">Statistik von Claude auswerten lassen</button><span class="mute" id="anaInfo"></span></div>
+    <div id="analysis"></div></div>
+</section>
+
+<!-- ============ PLANEN ============ -->
+<section id="tab-planen" hidden>
+  <div id="setupHint"></div>
+  <div class="card">
+    <h2>Neuer Beitrag</h2>
+    <div class="drop" id="drop">Videos hierher ziehen oder <u>klicken</u> (MP4, MOV, WEBM – ideal hochkant 9:16)
+      <input type="file" id="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" multiple hidden></div>
+    <label>Posten auf</label><div id="upTargets"></div>
+    <label for="note">Notiz für Claude (optional) – worum geht es, Ort, Produkt …</label>
+    <input id="note" placeholder="z. B. Mein neues Rezept: Pasta in 10 Minuten">
+    <div class="mute" id="upInfo" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>Warteschlange</h2>
+    <div class="mute" style="margin-bottom:8px">Ablauf: Claude schreibt pro Plattform einen Text → du prüfst und klickst <b>Freigeben</b> → gepostet wird zum festen Termin (falls gesetzt) oder im nächsten freien Zeitfenster aus deinem Zeitplan.</div>
+    <div class="row" style="margin-bottom:6px"><label class="inl"><input type="checkbox" id="showDone">Gepostete anzeigen</label></div>
+    <div id="items"></div>
+  </div>
+</section>
+
+<!-- ============ KALENDER ============ -->
+<section id="tab-kalender" hidden>
+  <div class="card"><h2>Kalender</h2>
+    <div class="mute" style="margin-bottom:10px">Vergangene Woche + nächste zwei Wochen. Durchgezogen = fester Termin bzw. gepostet, gestrichelt = voraussichtliches Zeitfenster aus deinem Zeitplan.</div>
+    <div class="cal" id="cal"></div></div>
+</section>
+
+<!-- ============ IDEEN ============ -->
+<section id="tab-ideen" hidden>
+  <div class="card"><h2>Video-Ideen von Claude</h2>
+    <div class="mute">Claude kennt deinen Kanal (Einstellungen) und – falls verbunden – deine bisher erfolgreichsten Videos.</div>
+    <label for="wish">Wunsch (optional)</label><input id="wish" placeholder="z. B. Ideen für Weihnachten, ohne Gesicht zu zeigen">
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="btnIdeas">Ideen erzeugen</button><span class="mute" id="ideasInfo"></span></div></div>
+  <div class="card" id="ideasBox" hidden><div id="ideas"></div></div>
+</section>
+
+<!-- ============ BERICHTE ============ -->
+<section id="tab-berichte" hidden>
+  <div class="card"><h2>Bericht &amp; Export</h2>
+    <div class="row">
+      <select id="repDays" style="width:auto"><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="90">90 Tage</option><option value="365">12 Monate</option></select>
+      <a class="btn pri" id="repOpen" target="_blank">Bericht öffnen (→ als PDF speichern)</a>
+      <a class="btn" id="repCsv">Alle Posts als CSV (Excel)</a>
+    </div>
+    <div class="mute" style="margin-top:8px">Der Bericht öffnet sich als Seite; mit „Als PDF speichern“ erhältst du ein PDF. Die CSV-Datei öffnet sich direkt in Excel. Tipp: vorher in der Übersicht „Statistik von Claude auswerten lassen“ (gleicher Zeitraum) – dann steht Claudes Einschätzung mit im Bericht.</div></div>
+  <div class="card"><h2>Wochenberichte</h2>
+    <label class="inl"><input type="checkbox" id="weekly_report">Jeden Montag automatisch einen Wochenbericht erstellen (mit Claude-Analyse)</label>
+    <div id="reports" style="margin-top:10px"></div></div>
+</section>
+
+<!-- ============ VERBINDUNGEN ============ -->
+<section id="tab-verbindungen" hidden>
+  <div class="hint">Alle Verbindungen sind kostenlos. Jede Plattform verlangt einmalig eine eigene „Entwickler-App“ – das ist ein Formular, kein Programmieren. Die genauen Klicks stehen unter „Anleitung“ bei jeder Plattform. Redirect-URI für alle: <code id="redir"></code></div>
+  <div class="conn">
+    <div class="card" id="conn-claude"><h2>Claude</h2>
+      <div class="mute">Schreibt Texte, Ideen und Analysen. Eigenes API-Konto auf platform.claude.com (nicht das Claude-Abo), wenige Cent pro Beitrag. Entweder Schlüssel eintragen – oder einmal im Terminal <code>ant auth login</code> und das Feld leer lassen.</div>
+      <label for="anthropic_api_key">API-Schlüssel</label><input id="anthropic_api_key" type="password" autocomplete="off">
+      <label for="model">Modell</label><select id="model"></select>
+      <div class="row" style="margin-top:12px"><button class="btn pri save">Speichern</button></div></div>
+
+    <div class="card"><h2><span class="dot" style="background:var(--c-tiktok)"></span> TikTok</h2>
+      <div class="pstat" data-p="tiktok"></div>
+      <div class="grid2"><div><label for="tiktok_client_key">Client Key</label><input id="tiktok_client_key" autocomplete="off"></div>
+      <div><label for="tiktok_client_secret">Client Secret</label><input id="tiktok_client_secret" type="password" autocomplete="off"></div></div>
+      <label for="tiktok_mode">Posting-Modus</label>
+      <select id="tiktok_mode"><option value="inbox">Entwurf an die TikTok-App (funktioniert sofort)</option><option value="direct">Direkt veröffentlichen (öffentlich erst nach TikTok-Prüfung)</option></select>
+      <div class="hint warn" id="ttModeHint"></div>
+      <div id="ttDirect"><label for="tiktok_privacy">Sichtbarkeit</label><select id="tiktok_privacy"></select>
+        <label class="inl"><input type="checkbox" id="disable_comment">Kommentare aus</label><label class="inl"><input type="checkbox" id="disable_duet">Duett aus</label><label class="inl"><input type="checkbox" id="disable_stitch">Stitch aus</label></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri save">Speichern</button><button class="btn cy" data-connect="tiktok">Verbinden</button><button class="btn" data-disc="tiktok">Trennen</button></div>
+      <details><summary>Anleitung TikTok</summary><ol>
+        <li><a href="https://developers.tiktok.com" target="_blank" rel="noopener">developers.tiktok.com</a> → mit TikTok anmelden → <b>Manage apps → Connect an app</b>.</li>
+        <li>Name, Icon, Beschreibung ausfüllen, Plattform <b>Desktop</b>.</li>
+        <li><b>Add products</b>: <b>Login Kit</b> (Redirect-URI oben eintragen) und <b>Content Posting API</b>; für Direkt-Posten zusätzlich <i>Direct Post</i> aktivieren.</li>
+        <li>Scopes anhaken: <code>user.info.basic</code>, <code>user.info.stats</code>, <code>video.list</code>, <code>video.upload</code> (Direkt: <code>video.publish</code>).</li>
+        <li><b>Sandbox</b> anlegen und dein Konto als <i>Target user</i> hinzufügen – dann geht alles sofort.</li>
+        <li>Client Key + Secret hier eintragen → Speichern → Verbinden.</li></ol></details></div>
+
+    <div class="card"><h2><span class="dot" style="background:var(--c-instagram)"></span> Instagram <span class="mute">&amp;</span> <span class="dot" style="background:var(--c-facebook)"></span> Facebook</h2>
+      <div class="pstat" data-p="instagram"></div><div class="pstat" data-p="facebook"></div>
+      <div class="mute">Eine Meta-App für beide. Instagram muss ein Business- oder Creator-Konto sein, das mit deiner Facebook-Seite verknüpft ist.</div>
+      <div class="grid2"><div><label for="meta_app_id">App-ID</label><input id="meta_app_id" autocomplete="off"></div>
+      <div><label for="meta_app_secret">App-Geheimcode</label><input id="meta_app_secret" type="password" autocomplete="off"></div></div>
+      <div id="pageBox" hidden><label for="meta_page_id">Facebook-Seite</label><select id="meta_page_id"></select></div>
+      <div class="grid2"><div><label for="facebook_format">Facebook-Format</label><select id="facebook_format"><option value="reel">Reel (hochkant, 3–90 s)</option><option value="video">Normales Video</option></select></div>
+      <div><label>&nbsp;</label><label class="inl"><input type="checkbox" id="instagram_share_to_feed">Instagram-Reels auch im Feed zeigen</label></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri save">Speichern</button><button class="btn cy" data-connect="instagram">Verbinden</button><button class="btn" data-disc="facebook">Trennen</button></div>
+      <details><summary>Anleitung Meta (Instagram + Facebook)</summary><ol>
+        <li>Instagram-App: <b>Einstellungen → Kontoart → Professionelles Konto</b>, dann mit deiner Facebook-Seite verknüpfen (Meta Business Suite).</li>
+        <li><a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> → <b>App erstellen</b> → Anwendungsfall „Andere“ → Typ <b>Business</b>.</li>
+        <li>Produkt <b>Facebook Login for Business</b> (bzw. Facebook Login) hinzufügen → unter „Gültige OAuth-Redirect-URIs“ die Redirect-URI oben eintragen.</li>
+        <li>Unter <b>App-Einstellungen → Allgemein</b> App-ID und App-Geheimcode kopieren und hier eintragen.</li>
+        <li>App im <b>Entwicklungsmodus</b> lassen – als Admin der App darfst du alles für dein eigenes Konto, ohne Prüfung durch Meta.</li>
+        <li>Speichern → Verbinden → im Meta-Fenster deine Seite <b>und</b> dein Instagram-Konto anhaken.</li></ol></details></div>
+
+    <div class="card"><h2><span class="dot" style="background:var(--c-youtube)"></span> YouTube</h2>
+      <div class="pstat" data-p="youtube"></div>
+      <div class="grid2"><div><label for="google_client_id">Client-ID</label><input id="google_client_id" autocomplete="off"></div>
+      <div><label for="google_client_secret">Clientschlüssel</label><input id="google_client_secret" type="password" autocomplete="off"></div></div>
+      <div class="grid2"><div><label for="youtube_privacy">Sichtbarkeit</label><select id="youtube_privacy"><option value="public">Öffentlich</option><option value="unlisted">Nicht gelistet</option><option value="private">Privat</option></select></div>
+      <div><label>&nbsp;</label><label class="inl"><input type="checkbox" id="youtube_shorts_tag">#Shorts automatisch anhängen</label></div></div>
+      <div class="hint warn">Google-Regel: Solange dein API-Projekt nicht geprüft ist, setzt YouTube hochgeladene Videos auf <b>privat</b> – du gibst sie in YouTube Studio mit einem Klick frei. Für automatisch öffentliche Uploads: kostenloses <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">API-Prüfformular</a> ausfüllen.</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri save">Speichern</button><button class="btn cy" data-connect="youtube">Verbinden</button><button class="btn" data-disc="youtube">Trennen</button></div>
+      <details><summary>Anleitung YouTube</summary><ol>
+        <li><a href="https://console.cloud.google.com" target="_blank" rel="noopener">console.cloud.google.com</a> → neues Projekt anlegen.</li>
+        <li><b>APIs &amp; Dienste → Bibliothek</b> → „YouTube Data API v3“ aktivieren.</li>
+        <li><b>OAuth-Zustimmungsbildschirm</b>: Typ „Extern“, App-Name + deine E-Mail; danach auf <b>„In Produktion“</b> stellen (sonst läuft die Anmeldung nach 7 Tagen ab). Beim Verbinden einmal „Erweitert → Weiter zu … (unsicher)“ klicken – das ist deine eigene App.</li>
+        <li><b>Anmeldedaten → Anmeldedaten erstellen → OAuth-Client-ID</b>, Typ <b>Desktop-App</b>.</li>
+        <li>Client-ID + Clientschlüssel hier eintragen → Speichern → Verbinden.</li></ol></details></div>
+  </div>
+</section>
+
+<!-- ============ EINSTELLUNGEN ============ -->
+<section id="tab-einstellungen" hidden>
+  <div class="card"><h2>Dein Kanal (so schreibt Claude für dich)</h2>
+    <div class="grid2">
+      <div><label for="p_niche">Thema / Nische</label><input id="p_niche" placeholder="z. B. Auto-Tuning, Fitness, Kochen"></div>
+      <div><label for="p_audience">Zielgruppe</label><input id="p_audience" placeholder="z. B. 18–30, Autofans"></div>
+      <div><label for="p_tone">Tonfall</label><input id="p_tone"></div>
+      <div><label for="p_language">Sprache</label><input id="p_language"></div>
+      <div><label for="p_fixed_hashtags">Feste Hashtags (immer dabei)</label><input id="p_fixed_hashtags" placeholder="z. B. fyp tuning"></div>
+      <div><label for="p_cta">Handlungsaufforderung</label><input id="p_cta" placeholder="z. B. Folg mir für Teil 2"></div>
+    </div>
+    <label for="p_extra">Weitere Wünsche</label><textarea id="p_extra" placeholder="z. B. Duzen, immer eine Frage am Ende"></textarea>
+    <label class="inl" style="margin-top:8px"><input type="checkbox" id="p_emojis">Emojis verwenden</label></div>
+  <div class="card"><h2>Zeitplan &amp; Automatik</h2>
+    <div class="grid2">
+      <div><label for="times">Zeitfenster (Uhrzeiten, mit Komma)</label><input id="times" placeholder="12:00, 18:30"></div>
+      <div><label for="max_posts_per_day">Höchstens Beiträge pro Tag (in Zeitfenstern)</label><input id="max_posts_per_day" type="number" min="0" max="15"></div>
+    </div>
+    <label>Wochentage</label><div id="wdays"></div>
+    <label>Standard-Plattformen für neue Videos</label><div id="defTargets"></div>
+    <label class="inl" style="margin-top:12px"><input type="checkbox" id="auto_approve">Voll-Automatik: Texte von Claude ohne meine Freigabe posten</label>
+    <div class="mute">Aus = du prüfst jeden Text und klickst „Freigeben“. Empfohlen, bis du Claudes Texten vertraust.</div>
+    <div class="mute" style="margin-top:6px">Die Zentrale arbeitet, solange das Programm läuft (Laptop an). Verpasste Zeitfenster werden bis 2 Stunden, feste Termine bis 12 Stunden später nachgeholt.</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri save">Alles speichern</button></div></div>
+</section>
+
+<section id="tab-protokoll" hidden><div class="card"><h2>Protokoll</h2><div class="log" id="log"></div></div></section>
+</main>
+<div id="tip"></div><div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const PL = {tiktok:"TikTok", instagram:"Instagram", youtube:"YouTube", facebook:"Facebook"};
+const STL = {neu:"neu – Claude schreibt…", text_fertig:"Texte fertig – bitte prüfen", freigegeben:"freigegeben", wird_gepostet:"wird gepostet…", gepostet:"gepostet", teilweise:"teilweise gepostet", fehler:"Fehler"};
+const DAYS = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+let S = null, D = null, editing = new Set(), formFilled = false, activeTab = {};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = v => v == null ? "–" : Number(v).toLocaleString("de-DE", {maximumFractionDigits: 2});
+const col = p => `var(--c-${p})`;
+const dot = p => `<span class="dot" style="background:${col(p)}"></span>`;
+function toast(m, ms=3500){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
+async function api(path, body, raw){
+  const o = {method: body===undefined?"GET":"POST", headers:{"X-Zentrale":"1"}};
+  if (body!==undefined){ if(raw) o.body=body; else {o.body=JSON.stringify(body); o.headers["Content-Type"]="application/json"} }
+  const r = await fetch(path, o); const j = await r.json().catch(()=>({error:"Ungültige Antwort"}));
+  if (!r.ok) throw new Error(j.error || "HTTP "+r.status); return j;
+}
+// Tooltip
+const tip = $("#tip");
+function showTip(e, html){tip.innerHTML=html;tip.style.display="block";const x=Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8);tip.style.left=x+"px";tip.style.top=(e.clientY+14)+"px"}
+function hideTip(){tip.style.display="none"}
+
+// Tabs
+function openTab(name){
+  if (!document.getElementById("tab-"+name)) name = "uebersicht";
+  $$("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===name));
+  $$("main>section").forEach(s=>s.hidden = s.id!=="tab-"+name);
+  if (name==="uebersicht") loadDash();
+  history.replaceState(null,"","#"+name);
+}
+$$("#nav button").forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
+addEventListener("hashchange", ()=>openTab(location.hash.slice(1).replace(/[^a-z]/g,"")));
+
+// ---------- Einstellungen ----------
+const SIMPLE = ["model","tiktok_client_key","tiktok_mode","tiktok_privacy","meta_app_id","facebook_format","google_client_id","youtube_privacy","max_posts_per_day","meta_page_id"];
+const SECRETS = ["anthropic_api_key","tiktok_client_secret","meta_app_secret","google_client_secret"];
+const CHECKS = ["disable_comment","disable_duet","disable_stitch","auto_approve","instagram_share_to_feed","youtube_shorts_tag","weekly_report"];
+const PERSONA = ["niche","audience","tone","language","fixed_hashtags","cta","extra"];
+const targetBoxes = (id, sel) => S.order.map(p=>`<label class="inl"><input type="checkbox" value="${p}" ${sel.includes(p)?"checked":""}>${dot(p)}${PL[p]}</label>`).join("");
+function fillForm(){
+  const s = S.settings;
+  $("#model").innerHTML = Object.entries(S.models).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  $("#tiktok_privacy").innerHTML = Object.entries(S.privacy_labels).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  $("#meta_page_id").innerHTML = S.meta_pages.map(p=>`<option value="${p.id}">${esc(p.name)}${p.instagram?" (Instagram: @"+esc(p.instagram)+")":" (kein Instagram verknüpft)"}</option>`).join("");
+  $("#pageBox").hidden = S.meta_pages.length < 2;
+  for (const k of SIMPLE) $("#"+k).value = s[k] ?? "";
+  for (const k of SECRETS){ $("#"+k).value=""; $("#"+k).placeholder = s[k] || ""; }
+  for (const k of CHECKS) $("#"+k).checked = !!s[k];
+  for (const k of PERSONA) $("#p_"+k).value = s.persona[k];
+  $("#p_emojis").checked = s.persona.emojis;
+  $("#times").value = s.schedule.times.join(", ");
+  $("#wdays").innerHTML = DAYS.map((d,i)=>`<label class="inl"><input type="checkbox" value="${i}" ${s.schedule.days.includes(i)?"checked":""}>${d}</label>`).join("");
+  $("#defTargets").innerHTML = targetBoxes("def", s.default_targets);
+  $("#upTargets").innerHTML = targetBoxes("up", s.default_targets);
+  $("#redir").textContent = S.redirect_uri;
+  ttModeUI(); formFilled = true;
+}
+function ttModeUI(){
+  const d = $("#tiktok_mode").value==="direct";
+  $("#ttDirect").style.display = d?"":"none";
+  $("#ttModeHint").innerHTML = d ? "Ohne Prüfung durch TikTok (Audit) nur privat („Nur ich“) bei privatem Konto. Nach Moduswechsel neu verbinden."
+    : "Das Video landet als Entwurf in deiner TikTok-App. Dort den Text (Knopf „Text kopieren“) einfügen und auf Posten tippen.";
+}
+$("#tiktok_mode").onchange = ttModeUI;
+const checked = sel => $$(sel+" input:checked").map(c=>c.value);
+function collect(){
+  const o = {};
+  for (const k of SIMPLE) o[k] = $("#"+k).value;
+  for (const k of SECRETS) o[k] = $("#"+k).value.trim();
+  for (const k of CHECKS) o[k] = $("#"+k).checked;
+  o.max_posts_per_day = +o.max_posts_per_day;
+  o.schedule = {times: $("#times").value.split(/[,\s]+/).filter(Boolean).map(t=>t.length===4?"0"+t:t), days: checked("#wdays").map(Number)};
+  o.default_targets = checked("#defTargets");
+  o.persona = Object.fromEntries(PERSONA.map(k=>[k, $("#p_"+k).value])); o.persona.emojis = $("#p_emojis").checked;
+  if (!S.meta_pages.length) delete o.meta_page_id;
+  return o;
+}
+async function save(){ try{ await api("/api/settings", collect()); toast("Gespeichert ✓"); formFilled=false; await refresh(); } catch(e){ toast(e.message, 6000) } }
+$$(".save").forEach(b=>b.onclick=save);
+$("#weekly_report").onchange = save;
+$$("[data-connect]").forEach(b=>b.onclick=async()=>{ await save(); location.href="/connect/"+b.dataset.connect; });
+$$("[data-disc]").forEach(b=>b.onclick=async()=>{
+  const p=b.dataset.disc; if(!confirm(p==="facebook"?"Meta trennen? (Facebook und Instagram)":`${PL[p]} trennen?`)) return;
+  await api("/api/disconnect/"+p,{}); refresh(); });
+
+// ---------- Upload ----------
+const drop=$("#drop");
+drop.onclick=()=>$("#file").click();
+$("#file").onchange=e=>upload([...e.target.files]);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");upload([...e.dataTransfer.files])};
+async function upload(files){
+  const targets = checked("#upTargets");
+  if (!targets.length) return toast("Bitte mindestens eine Plattform anhaken.");
+  for (const [i,f] of files.entries()){
+    $("#upInfo").textContent = `Lade hoch ${i+1}/${files.length}: ${f.name} (${(f.size/1048576).toFixed(1)} MB)…`;
+    try { await api(`/api/upload?name=${encodeURIComponent(f.name)}&note=${encodeURIComponent($("#note").value)}&targets=${targets.join(",")}`, f, true); }
+    catch(e){ toast(f.name+": "+e.message, 6000) }
+  }
+  $("#upInfo").textContent = files.length ? "Fertig. Claude schreibt jetzt die Texte (ein paar Sekunden)." : "";
+  $("#file").value=""; refresh();
+}
+
+// ---------- Warteschlange ----------
+const toLocalInput = ts => { if(!ts) return ""; const d=new Date(ts*1000); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+function itemSig(it){ return JSON.stringify([it.status,it.texts,it.targets,it.results,it.error,it.scheduled_at,Object.entries(S.progress).filter(([k])=>k.startsWith(it.id))]); }
+function renderItems(){
+  const box = $("#items"), showDone = $("#showDone").checked;
+  const list = S.items.filter(i=>showDone || i.status!=="gepostet");
+  if (!list.length){ box.innerHTML='<div class="mute">Keine offenen Beiträge. Lade oben Videos hoch.</div>'; return; }
+  for (const el of [...box.children]) if (!el.dataset.id || !list.find(i=>i.id===el.dataset.id)) el.remove();
+  for (const it of list){
+    let el = box.querySelector(`[data-id="${it.id}"]`);
+    const sig = itemSig(it);
+    if (el && (el.dataset.sig===sig || editing.has(it.id))) { box.appendChild(el); continue; }
+    const fresh = buildItem(it); fresh.dataset.sig = sig;
+    if (el) el.replaceWith(fresh); box.appendChild(fresh);
+  }
+}
+function buildItem(it){
+  const el = document.createElement("div"); el.className="item"; el.dataset.id=it.id;
+  const locked = ["wird_gepostet"].includes(it.status), done = it.status==="gepostet";
+  const tab = activeTab[it.id] && it.targets.includes(activeTab[it.id]) ? activeTab[it.id] : it.targets[0];
+  const res = it.results || {};
+  const resHtml = it.targets.map(p=>{ const r=res[p]; if(!r) return "";
+    const prog = S.progress[it.id+":"+p];
+    return `<div class="res">${dot(p)} ${PL[p]}: ${r.status==="gepostet"?`<span class="okc">✓ ${r.note?esc(r.note):"gepostet"}</span>${r.url?` – <a href="${esc(r.url)}" target="_blank" rel="noopener">ansehen</a>`:""}`
+      : r.status==="fehler"?`<span class="err">${esc(r.error)}</span>`:"wird hochgeladen…"}${prog!==undefined?`<div class="bar"><i style="width:${Math.round(prog*100)}%"></i></div>`:""}</div>`; }).join("");
+  const panes = it.status==="neu" ? '<div class="mute" style="margin-top:8px">Claude sieht sich das Video an und schreibt für jede Plattform…</div>' :
+    `<div class="ptabs">${it.targets.map(p=>`<span class="ptab ${p===tab?"on":""}" data-tab="${p}">${dot(p)}${PL[p]}</span>`).join("")}</div>
+     ${it.targets.map(p=>{ const t=(it.texts||{})[p]||{caption:"",hashtags:[]};
+       return `<div class="ppane" data-pane="${p}" ${p===tab?"":"hidden"}>
+         ${p==="youtube"?`<label>Titel</label><input class="f-title" maxlength="100" value="${esc(t.title||"")}" ${done||locked?"readonly":""}>`:""}
+         <label>${p==="youtube"?"Beschreibung":"Text"}</label><textarea class="f-cap" ${done||locked?"readonly":""}>${esc(t.caption)}</textarea>
+         <label>Hashtags</label><input class="f-tags" value="${esc((t.hashtags||[]).join(" "))}" ${done||locked?"readonly":""}></div>`; }).join("")}`;
+  el.innerHTML = `
+    <video src="/media/${it.id}" preload="metadata" controls muted playsinline></video>
+    <div style="min-width:0">
+      <div><b>${esc(it.original_name)}</b><span class="st ${it.status}">${STL[it.status]||it.status}</span></div>
+      ${it.note?`<div class="mute">Notiz: ${esc(it.note)}</div>`:""}
+      <div class="row" style="margin-top:6px">${it.targets.map(p=>`<span class="pill">${dot(p)}${PL[p]}</span>`).join("")}
+        ${!done&&!locked?'<button class="btn sm" data-a="targets">Plattformen ändern</button>':""}</div>
+      <div class="tsel" hidden>${S.order.map(p=>`<label class="inl"><input type="checkbox" value="${p}" ${it.targets.includes(p)?"checked":""}>${dot(p)}${PL[p]}</label>`).join("")}
+        <button class="btn sm" data-a="savetargets">Übernehmen</button></div>
+      ${panes}
+      ${it.reason?`<div class="mute" style="margin-top:6px">💡 ${esc(it.reason)}</div>`:""}
+      ${!done?`<div class="row" style="margin-top:10px"><label style="margin:0">Fester Termin (optional):</label>
+        <input type="datetime-local" class="f-when" style="width:auto" value="${toLocalInput(it.scheduled_at)}" ${locked?"disabled":""}>
+        <span class="mute">${it.scheduled_at?"":"leer = nächstes freies Zeitfenster"}</span></div>`:""}
+      ${resHtml}
+      ${it.error?`<div class="err">${esc(it.error)}</div>`:""}
+      <div class="row" style="margin-top:10px">
+        ${it.status==="text_fertig"||(it.status==="fehler"&&Object.keys(it.texts||{}).length)?'<button class="btn pri sm" data-a="approve">Freigeben</button>':""}
+        ${it.status==="freigegeben"?'<button class="btn sm" data-a="unapprove">Freigabe zurücknehmen</button>':""}
+        ${!done&&!locked&&it.status!=="neu"?'<button class="btn sm" data-a="save">Speichern</button>':""}
+        ${it.status!=="neu"?'<button class="btn sm" data-a="copy">Text kopieren</button>':""}
+        ${!done&&!locked?'<button class="btn sm" data-a="regen">Neu schreiben lassen</button>':""}
+        ${!done&&!locked&&it.status!=="neu"?`<button class="btn cy sm" data-a="post">${it.status==="teilweise"||it.status==="fehler"?"Erneut versuchen":"Jetzt posten"}</button>`:""}
+        ${!locked?'<button class="btn sm" data-a="del">Löschen</button>':""}
+      </div></div>`;
+  el.querySelectorAll(".ptab").forEach(t=>t.onclick=()=>{ activeTab[it.id]=t.dataset.tab;
+    el.querySelectorAll(".ptab").forEach(x=>x.classList.toggle("on",x===t));
+    el.querySelectorAll(".ppane").forEach(p=>p.hidden=p.dataset.pane!==t.dataset.tab); });
+  el.querySelectorAll("textarea,input").forEach(x=>x.addEventListener("input",()=>editing.add(it.id)));
+  el.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>act(it,b.dataset.a,el));
+  return el;
+}
+function readTexts(el){
+  const out={}; el.querySelectorAll(".ppane").forEach(p=>{ out[p.dataset.pane]={caption:p.querySelector(".f-cap").value, hashtags:p.querySelector(".f-tags").value, title:p.querySelector(".f-title")?.value||""}; });
+  return out;
+}
+function editBody(el){ const b={texts:readTexts(el)}; const w=el.querySelector(".f-when"); if(w) b.scheduled_at=w.value||null; return b; }
+async function act(it, a, el){
+  try {
+    if (a==="targets"){ el.querySelector(".tsel").hidden=false; return; }
+    if (a==="savetargets"){ await api(`/api/items/${it.id}`, {targets:$$(`[data-id="${it.id}"] .tsel input:checked`).map(c=>c.value)});
+      if (it.status!=="neu") await api(`/api/items/${it.id}/regenerate`,{}); }
+    if (a==="save"){ await api(`/api/items/${it.id}`, editBody(el)); toast("Gespeichert ✓"); }
+    if (a==="approve"){ await api(`/api/items/${it.id}`, {...editBody(el), status:"freigegeben"}); toast("Freigegeben ✓"); }
+    if (a==="unapprove"){ await api(`/api/items/${it.id}`, {status:"text_fertig"}); }
+    if (a==="regen"){ await api(`/api/items/${it.id}/regenerate`,{}); }
+    if (a==="post"){ if(!confirm(`Jetzt posten auf: ${it.targets.map(p=>PL[p]).join(", ")}?`)) return;
+      await api(`/api/items/${it.id}`, {texts:readTexts(el)}); await api(`/api/items/${it.id}/post`,{}); toast("Wird hochgeladen…"); }
+    if (a==="del"){ if(!confirm("Beitrag löschen?")) return; await api(`/api/items/${it.id}/delete`,{}); }
+    if (a==="copy"){ const tab=activeTab[it.id]||it.targets[0]; const t=readTexts(el)[tab];
+      const tags=t.hashtags.split(/\s+/).filter(Boolean).map(x=>"#"+x.replace(/^#/,"")).join(" ");
+      await navigator.clipboard.writeText([t.title, t.caption.trim(), tags].filter(Boolean).join("\n\n")); toast(`${PL[tab]}-Text kopiert ✓`); return; }
+    editing.delete(it.id); el.dataset.sig=""; refresh();
+  } catch(e){ toast(e.message, 6000) }
+}
+$("#showDone").onchange = ()=>renderItems();
+
+// ---------- Kalender ----------
+function renderCal(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const start = new Date(today); start.setDate(start.getDate() - ((today.getDay()+6)%7) - 7);
+  const ev = {}; const add=(d,e)=>{const k=d.toDateString();(ev[k]=ev[k]||[]).push(e)};
+  for (const it of S.items){
+    for (const [p,r] of Object.entries(it.results||{})) if (r.posted_at) add(new Date(r.posted_at*1000), {t:r.posted_at, p:[p], name:it.original_name, cls:""});
+    if (it.scheduled_at && it.status!=="gepostet") add(new Date(it.scheduled_at*1000), {t:it.scheduled_at, p:it.targets, name:it.original_name, cls:""});
+  }
+  // voraussichtliche Zeitfenster für freigegebene Beiträge ohne festen Termin
+  const queue = S.items.filter(i=>i.status==="freigegeben"&&!i.scheduled_at).sort((a,b)=>a.created-b.created);
+  const now = new Date(); let perDay = {};
+  for (let d=0; d<21 && queue.length; d++){
+    const day = new Date(today); day.setDate(day.getDate()+d);
+    if (!S.settings.schedule.days.includes((day.getDay()+6)%7)) continue;
+    for (const t of S.settings.schedule.times){
+      const [h,m]=t.split(":").map(Number); const slot=new Date(day); slot.setHours(h,m,0,0);
+      if (slot<=now || !queue.length) continue;
+      const k=day.toDateString(); perDay[k]=(perDay[k]||0)+(d===0?S.posts_today:0);
+      if (perDay[k] >= S.settings.max_posts_per_day) continue; perDay[k]++;
+      const it=queue.shift(); add(slot,{t:slot/1000, p:it.targets, name:it.original_name, cls:"auto"});
+    }
+  }
+  let html = DAYS.map(d=>`<div class="wd mute" style="text-align:center">${d}</div>`).join("");
+  for (let i=0;i<21;i++){
+    const d=new Date(start); d.setDate(d.getDate()+i);
+    const list=(ev[d.toDateString()]||[]).sort((a,b)=>a.t-b.t);
+    html += `<div class="d ${d.getTime()===today.getTime()?"today":""} ${d<today?"past":""}"><div class="h">${d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})}</div>
+      ${list.map(e=>`<div class="ev ${e.cls}" title="${esc(e.name)}">${e.p.map(dot).join("")}${new Date(e.t*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} ${esc(e.name)}</div>`).join("")}</div>`;
+  }
+  $("#cal").innerHTML = html;
+}
+
+// ---------- Übersicht ----------
+async function loadDash(){
+  try { D = await api("/api/stats?days="+$("#days").value); } catch(e){ return; }
+  const plats = Object.entries(D.platforms);
+  $("#dashEmpty").hidden = plats.length>0;
+  $("#statsAt").textContent = S && S.stats_at ? "Stand: "+new Date(S.stats_at*1000).toLocaleString("de-DE") : "";
+  const t=D.totals;
+  $("#kpis").innerHTML = [["Follower gesamt",t.followers],["Posts im Zeitraum",t.posts],["Aufrufe",t.views],["Interaktionen",t.interactions]]
+    .map(([l,v])=>`<div class="kpi"><div class="mute">${l}</div><div class="v">${fmt(v)}</div></div>`).join("");
+  $("#pcards").innerHTML = plats.map(([k,p])=>{ const ch=p.follower_change;
+    return `<div class="pcard"><div class="row" style="gap:6px">${dot(k)}<b>${p.label}</b><span class="mute">${esc(p.name)}</span></div>
+      <div class="row" style="margin-top:6px;align-items:baseline"><span class="big">${fmt(p.followers)}</span><span class="mute">Follower</span>
+      ${ch==null?"":`<span class="delta ${ch>=0?"up":"down"}">${ch>=0?"▲ +":"▼ "}${fmt(ch)}</span>`}</div>
+      <div class="mute">${fmt(p.posts)} Posts · ${fmt(p.views)} Aufrufe · ${fmt(p.interactions)} Interaktionen · Engagement ${p.engagement==null?"–":fmt(p.engagement)+" %"}</div>
+      <svg class="spark" data-p="${k}" role="img" aria-label="Follower-Verlauf ${p.label}"></svg></div>`; }).join("");
+  $$(".spark").forEach(svg=>drawSpark(svg, D.platforms[svg.dataset.p].history, svg.dataset.p));
+  $("#topPosts").innerHTML = `<tr><th>Plattform</th><th>Datum</th><th>Text</th><th class="n">Aufrufe</th><th class="n">Likes</th><th class="n">Kommentare</th><th class="n">Leistung</th></tr>` +
+    (D.top_posts.map(p=>`<tr><td><span class="row" style="gap:6px;flex-wrap:nowrap">${dot(p.platform)}${PL[p.platform]}</span></td><td>${new Date(p.created*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td>
+      <td>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title.slice(0,80))||"(ohne Text)"}</a>`:esc(p.title.slice(0,80))}</td>
+      <td class="n">${fmt(p.views)}</td><td class="n">${fmt(p.likes)}</td><td class="n">${fmt(p.comments)}</td><td class="n">${fmt(p.perf)}×</td></tr>`).join("")
+     || '<tr><td colspan="7" class="mute">Keine Posts im Zeitraum.</td></tr>');
+  drawHeat(D.best_times);
+  renderAnalysis(D.analysis);
+}
+function drawSpark(svg, hist, p){
+  const W = svg.clientWidth || 240, H = 70, pad = 6;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  if (hist.length < 2){ svg.innerHTML = `<text x="0" y="40" fill="var(--mute)" font-size="12">Verlauf entsteht ab dem 2. Tag</text>`; return; }
+  const vals = hist.map(h=>h.followers), lo=Math.min(...vals), hi=Math.max(...vals), span=(hi-lo)||1;
+  const pts = hist.map((h,i)=>[pad+i*(W-2*pad)/(hist.length-1), H-pad-((h.followers-lo)/span)*(H-2*pad)]);
+  const d = pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+  const last = pts[pts.length-1];
+  svg.innerHTML = `<line x1="${pad}" x2="${W-pad}" y1="${H-pad}" y2="${H-pad}" stroke="var(--grid)"/>
+    <path d="${d}" fill="none" stroke="${col(p)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line class="xh" y1="0" y2="${H}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle class="hp" r="4" fill="${col(p)}" stroke="var(--card)" stroke-width="2" visibility="hidden"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="${col(p)}" stroke="var(--card)" stroke-width="2"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  const xh=svg.querySelector(".xh"), hp=svg.querySelector(".hp");
+  svg.onmousemove = e => { const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)*W/r.width;
+    const i=Math.max(0,Math.min(hist.length-1,Math.round((x-pad)/((W-2*pad)/(hist.length-1)))));
+    xh.setAttribute("x1",pts[i][0]); xh.setAttribute("x2",pts[i][0]); xh.setAttribute("visibility","visible");
+    hp.setAttribute("cx",pts[i][0]); hp.setAttribute("cy",pts[i][1]); hp.setAttribute("visibility","visible");
+    showTip(e, `${new Date(hist[i].date).toLocaleDateString("de-DE")}<br><b>${fmt(hist[i].followers)}</b> Follower`); };
+  svg.onmouseleave = () => { xh.setAttribute("visibility","hidden"); hp.setAttribute("visibility","hidden"); hideTip(); };
+}
+// Sequentielle Skala (eine Farbe, dunkel→hell auf dunkler Fläche)
+const RAMP = ["#0e3d7e","#17579f","#2370cd","#338ced","#519ced","#84b9f3","#b6d5f8"];
+const BLOCKS = ["00–03","03–06","06–09","09–12","12–15","15–18","18–21","21–24"];
+function drawHeat(bt){
+  const vals = bt.grid.flat().filter(c=>c.avg!=null).map(c=>c.avg), hi = Math.max(1, ...vals);
+  let h = "<tr><th></th>"+BLOCKS.map(b=>`<th style="text-align:center">${b}</th>`).join("")+"</tr>";
+  bt.grid.forEach((row,d)=>{ h += `<tr><th>${DAYS[d]}</th>` + row.map((c,b)=>{
+    if (c.avg==null) return `<td class="c e" data-tip="${DAYS[d]} ${BLOCKS[b]} Uhr: keine Posts"></td>`;
+    const i = Math.min(RAMP.length-1, Math.floor(c.avg/hi*(RAMP.length-1)));
+    return `<td class="c" style="background:${RAMP[i]};color:${i>=4?"#0b0c10":"#fff"}" data-tip="${DAYS[d]} ${BLOCKS[b]} Uhr<br><b>${fmt(c.avg)}×</b> Leistung · ${c.n} Post${c.n>1?"s":""}">${fmt(c.avg)}×</td>`; }).join("") + "</tr>"; });
+  $("#heat").innerHTML = h;
+  $$("#heat td.c").forEach(td=>{ td.onmousemove=e=>showTip(e, td.dataset.tip); td.onmouseleave=hideTip; });
+  $("#heatLegend").innerHTML = "schwächer " + RAMP.map(c=>`<i style="background:${c}"></i>`).join("") + " stärker";
+  $("#heatInfo").innerHTML = `Grundlage: ${bt.posts} Posts der letzten 180 Tage (alle Plattformen) · Aussagekraft: <b>${bt.confidence}</b>` +
+    (bt.top.length ? ` · Beste Fenster: ${bt.top.map(t=>`${t.day} ${t.block} Uhr (${fmt(t.avg)}×)`).join(", ")}` : "");
+  $("#btnUseTimes").disabled = !bt.top.length;
+}
+$("#btnUseTimes").onclick = async () => {
+  const times = [...new Set(D.best_times.top.map(t=>{ const h=parseInt(t.block)+1; return String(h).padStart(2,"0")+":30"; }))];
+  if (!confirm(`Zeitfenster auf ${times.join(", ")} setzen?`)) return;
+  await api("/api/settings", {schedule:{times, days:S.settings.schedule.days}}); formFilled=false; refresh(); toast("Zeitplan aktualisiert ✓");
+};
+function renderAnalysis(a){
+  if (!a){ $("#analysis").innerHTML=""; return; }
+  const li = xs => xs.map(x=>`<li>${esc(x)}</li>`).join("");
+  $("#analysis").innerHTML = `<div class="mute" style="margin-top:10px">Auswertung vom ${new Date(a.at*1000).toLocaleString("de-DE")} · ${a.days} Tage</div>
+    <p>${esc(a.summary)}</p><div class="grid2"><div><h3>Was gut lief</h3><ul>${li(a.highlights)}</ul></div><div><h3>Was du ändern solltest</h3><ul>${li(a.improvements)}</ul></div></div>
+    <h3>Beste Postzeiten</h3><p>${esc(a.best_times)}</p><h3>Nächste Video-Ideen</h3><ul>${li(a.next_ideas)}</ul>`;
+}
+$("#days").onchange = loadDash;
+$("#btnRefresh").onclick = async () => { const b=$("#btnRefresh"); b.disabled=true; b.textContent="Hole Zahlen…";
+  try { const r = await api("/api/stats/refresh",{}); const errs=Object.entries(r.errors||{});
+    toast(errs.length ? errs.map(([k,v])=>PL[k]+": "+v).join(" | ") : "Aktualisiert ✓", errs.length?8000:3000); await refresh(); await loadDash(); }
+  catch(e){ toast(e.message) } b.disabled=false; b.textContent="Statistiken aktualisieren"; };
+$("#btnAnalyze").onclick = async () => { const b=$("#btnAnalyze"); b.disabled=true; $("#anaInfo").textContent="Claude wertet aus (ca. 20–60 Sekunden)…";
+  try { await api("/api/analyze",{days:+$("#days").value}); $("#anaInfo").textContent=""; await loadDash(); } catch(e){ $("#anaInfo").textContent=e.message } b.disabled=false; };
+
+// ---------- Ideen ----------
+$("#btnIdeas").onclick = async () => { const b=$("#btnIdeas"); b.disabled=true; $("#ideasInfo").textContent="Claude denkt nach (ca. 10–40 Sekunden)…";
+  try { const r = await api("/api/ideas",{wish:$("#wish").value}); $("#ideasBox").hidden=false;
+    $("#ideas").innerHTML = r.ideas.map(i=>`<div class="idea"><b>${esc(i.title)}</b>
+      <div style="margin-top:4px"><span class="mute">Hook:</span> ${esc(i.hook)}</div>
+      <div style="margin-top:4px;white-space:pre-wrap"><span class="mute">Ablauf:</span> ${esc(i.script)}</div>
+      <div style="margin-top:4px"><span class="mute">Text:</span> ${esc(i.caption)}</div>
+      <div>${i.hashtags.map(h=>`<span class="chip">#${esc(h)}</span>`).join("")}</div></div>`).join("");
+    $("#ideasInfo").textContent=""; } catch(e){ $("#ideasInfo").textContent=e.message } b.disabled=false; };
+
+// ---------- Berichte ----------
+function repLinks(){ const d=$("#repDays").value; $("#repOpen").href="/bericht?days="+d; $("#repCsv").href="/export.csv?days="+d; }
+$("#repDays").onchange = repLinks; repLinks();
+
+// ---------- Kopfzeile, Status ----------
+function renderHeader(){
+  const ps = S.order.map(k=>{ const p=S.platforms[k]; const n=p.account&&p.account.name;
+    return `<span class="pill ${p.connected?"ok":""}" title="${p.connected?"verbunden":"nicht verbunden"}">${dot(k)}${p.label}${p.connected?" ✓":""}</span>`; }).join("");
+  const n = S.next_slot ? new Date(S.next_slot).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"}) : "kein Zeitfenster";
+  $("#pills").innerHTML = `<span class="pill ${S.claude_ready?"ok":"bad"}" title="${S.claude_ready?"":"Kein Schlüssel – funktioniert nur nach ant auth login"}">Claude${S.claude_ready?" ✓":"*"}</span>${ps}<span class="pill">Nächstes Fenster: ${n}</span>`;
+  $$(".pstat").forEach(el=>{ const p=S.platforms[el.dataset.p];
+    el.innerHTML = p.connected ? `<div class="okc" style="font-size:14px;margin-bottom:6px">✓ ${p.label} verbunden${p.account&&p.account.name?" als "+esc(p.account.name):""}</div>`
+      : `<div class="mute" style="margin-bottom:6px">${p.label}: nicht verbunden${p.configured?"":" – erst Zugangsdaten eintragen"}</div>`; });
+  let h="";
+  const none = !S.order.some(k=>S.platforms[k].connected);
+  if (none) h += '<div class="hint warn">Noch keine Plattform verbunden → Tab <b>Verbindungen</b>.</div>';
+  if (!S.ffmpeg) h += '<div class="hint">Tipp: Installiere <b>ffmpeg</b>, dann sieht Claude Standbilder aus deinen Videos und schreibt deutlich passendere Texte.</div>';
+  $("#setupHint").innerHTML = h;
+  $("#reports").innerHTML = S.reports.length ? S.reports.map(r=>`<div><a href="/berichte/${r}" target="_blank">${r.replace(".html","").replace("wochenbericht-","Wochenbericht vom ")}</a></div>`).join("") : '<div class="mute">Noch keine Wochenberichte.</div>';
+}
+function renderLog(){ $("#log").innerHTML = S.log.map(l=>`<div class="${l.level}">${new Date(l.t*1000).toLocaleString("de-DE")} – ${esc(l.text)}</div>`).join("") || '<div class="mute">Noch nichts passiert.</div>'; }
+async function refresh(){
+  try { S = await api("/api/state"); } catch(e){ $("#pills").innerHTML='<span class="pill bad">Programm nicht erreichbar</span>'; return; }
+  if (!formFilled) fillForm();
+  renderHeader(); renderItems(); renderCal(); renderLog();
+}
+(async()=>{ await refresh(); openTab((location.hash||"#uebersicht").slice(1).replace(/[^a-z]/g,"") || "uebersicht"); setInterval(refresh, 3000); })();
+</script>
+</body>
+</html>

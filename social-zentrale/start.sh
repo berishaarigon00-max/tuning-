@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TikTok-Agent starten (Mac/Linux)
+# Social-Zentrale starten (Mac/Linux)
 set -e
 cd "$(dirname "$0")"
 if [ ! -d .venv ]; then

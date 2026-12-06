@@ -1,5 +1,5 @@
 @echo off
-rem TikTok-Agent starten (Windows)
+rem Social-Zentrale starten (Windows)
 cd /d "%~dp0"
 chcp 65001 >nul
 where python >nul 2>nul || (echo Python fehlt: https://www.python.org/downloads/ installieren, "Add Python to PATH" anhaken. & pause & exit /b 1)

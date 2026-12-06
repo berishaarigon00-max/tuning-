@@ -118,3 +118,9 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
 - **Alphabetisch sortieren:** Einstellungen → Home-Bildschirm → Sortieren.
   - Entweder alle Apps und Ordner von A bis Z über alle Seiten, oder nur den Inhalt der Ordner.
   - Das Dock bleibt unverändert.
+
+## Neu in Version 1.7
+
+- **Symbole ohne Hintergrund:** Im Stil „Standard“ zeigen App-Symbole nur noch das farbige Motiv, ohne Fläche dahinter.
+  - Motive, die nur weiß sind, übernehmen die Farbe der App.
+  - Die alte Darstellung lässt sich unter Darstellung & Glas → „Hintergrund-Fläche“ wieder einschalten.

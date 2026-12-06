@@ -13,6 +13,8 @@ object Look {
     @Volatile var glass = 0.5f
     @Volatile var iconStyle = STYLE_DEFAULT
     @Volatile var tint = 0xFFFFB340.toInt()
+    /** Standard-Stil: false = nur das farbige Motiv ohne Hintergrund-Fläche. */
+    @Volatile var iconBg = false
 
     val TINTS = listOf(0xFFFFB340.toInt(), 0xFFFF6482.toInt(), 0xFF64D2FF.toInt(), 0xFF30D158.toInt(), 0xFFBF5AF2.toInt(), 0xFFFFFFFF.toInt())
 
@@ -21,6 +23,13 @@ object Look {
         glass = p.getFloat("glass_level", 0.5f)
         iconStyle = p.getString("icon_style", STYLE_DEFAULT) ?: STYLE_DEFAULT
         tint = p.getInt("icon_tint", TINTS[0])
+        iconBg = p.getBoolean("icon_bg", false)
+    }
+
+    fun setIconBg(ctx: Context, on: Boolean) {
+        iconBg = on
+        ctx.getSharedPreferences("launcher", Context.MODE_PRIVATE).edit().putBoolean("icon_bg", on).apply()
+        Apps.restyle()
     }
 
     fun setGlass(ctx: Context, v: Float) {

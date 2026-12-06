@@ -484,7 +484,7 @@ class SettingsActivity : Activity() {
                 val sel = st == Look.iconStyle
                 val img = android.widget.ImageView(this@SettingsActivity).apply {
                     samples.firstOrNull()?.let { setImageBitmap(IconFactory.render(it, 50.dp, st, Look.tint)) }
-                    background = if (st == Look.STYLE_CLEAR) Ui.round(14f.dp, 0xFF6E6E80.toInt()) else null
+                    background = if (st == Look.STYLE_CLEAR || st == Look.STYLE_DEFAULT && !Look.iconBg) Ui.round(14f.dp, 0xFF6E6E80.toInt()) else null
                     setPadding(4.dp, 4.dp, 4.dp, 4.dp)
                 }
                 col.addView(img, Ui.llp(58.dp, 58.dp))
@@ -494,6 +494,11 @@ class SettingsActivity : Activity() {
                 row.addView(col, Ui.llp(0, -2, 1f))
             }
             custom(row)
+            if (Look.iconStyle == Look.STYLE_DEFAULT) {
+                toggle("Hintergrund-Fläche", key = "icon_bg", def = false,
+                    sub = if (Look.iconBg) "Symbole mit farbiger Fläche" else "Aus: nur das farbige Motiv, ohne Fläche") { on ->
+                    Look.setIconBg(this@SettingsActivity, on); rebuild(entry) }
+            }
             if (Look.iconStyle == Look.STYLE_TINTED) {
                 val tints = Ui.hbox(this@SettingsActivity).apply { setPadding(16.dp, 10.dp, 16.dp, 12.dp) }
                 Look.TINTS.forEach { t ->

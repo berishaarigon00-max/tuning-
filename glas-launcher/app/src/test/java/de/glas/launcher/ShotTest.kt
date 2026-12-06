@@ -268,9 +268,31 @@ class ShotTest {
 
     @Test fun legacyRoundIconFillsShape() {
         val oval = android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()).apply { paint.color = 0xFFD32F2F.toInt() }
-        val b = IconFactory.render(oval, 200)
+        val b = IconFactory.render(oval, 200, withBg = true)
         val p = b.getPixel(30, 30)  // Ecke innerhalb der Symbolform, außerhalb des Kreises
         assertTrue("Ecke sollte rot sein statt weiß: ${Integer.toHexString(p)}", android.graphics.Color.red(p) > 150 && android.graphics.Color.green(p) < 120)
+    }
+
+    @Test fun iconsWithoutBackground() {
+        fun adaptive(bg: Int, fg: Int) = android.graphics.drawable.AdaptiveIconDrawable(
+            android.graphics.drawable.ColorDrawable(bg),
+            android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()).apply {
+                paint.color = fg; intrinsicWidth = 108; intrinsicHeight = 108
+            }.let { android.graphics.drawable.InsetDrawable(it, 0.38f) })
+        val white = IconFactory.render(adaptive(0xFF1E88E5.toInt(), 0xFFFFFFFF.toInt()), 200, withBg = false)
+        val colored = IconFactory.render(adaptive(0xFFFFFFFF.toInt(), 0xFFE53935.toInt()), 200, withBg = false)
+        val withBg = IconFactory.render(adaptive(0xFFFFFFFF.toInt(), 0xFFE53935.toInt()), 200, withBg = true)
+        // Ecken durchsichtig – keine Fläche mehr
+        assertTrue(android.graphics.Color.alpha(white.getPixel(20, 20)) == 0)
+        assertTrue(android.graphics.Color.alpha(colored.getPixel(20, 20)) == 0)
+        assertTrue(android.graphics.Color.alpha(withBg.getPixel(30, 30)) == 255)
+        // weißes Motiv übernimmt die Farbe des alten Hintergrunds, farbiges bleibt farbig
+        val w = white.getPixel(100, 100); assertTrue(android.graphics.Color.blue(w) > 180 && android.graphics.Color.red(w) < 100)
+        val r = colored.getPixel(100, 100); assertTrue(android.graphics.Color.red(r) > 180 && android.graphics.Color.green(r) < 100)
+        val sheet = Bitmap.createBitmap(3 * 210 + 10, 220, Bitmap.Config.ARGB_8888)
+        val c = Canvas(sheet); c.drawColor(0xFF5A4A8A.toInt())
+        listOf(white, colored, withBg).forEachIndexed { i, b -> c.drawBitmap(b, 10f + i * 210, 10f, null) }
+        File(out, "41_symbole_ohne_hintergrund.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun launcherHome() {

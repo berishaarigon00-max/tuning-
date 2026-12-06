@@ -38,7 +38,8 @@ object IconFactory {
         return p
     }
 
-    fun render(d: Drawable, size: Int, look: String = Look.STYLE_DEFAULT, tint: Int = Look.tint): Bitmap {
+    fun render(d: Drawable, size: Int, look: String = Look.STYLE_DEFAULT, tint: Int = Look.tint, withBg: Boolean = Look.iconBg): Bitmap {
+        if (look == Look.STYLE_DEFAULT && !withBg) return bare(d, size)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val sz = size.toFloat()
@@ -99,6 +100,64 @@ object IconFactory {
                 null, Shader.TileMode.CLAMP)
         })
         return bmp
+    }
+
+    /**
+     * Ohne Hintergrund: nur das eigentliche Motiv in seinen Farben, frei auf dem Hintergrundbild.
+     * Ist das Motiv nur weiß (die Farbe steckte im Hintergrund), wird es in der Hintergrundfarbe eingefärbt.
+     */
+    private fun bare(d: Drawable, size: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val adaptive = d as? AdaptiveIconDrawable
+        if (adaptive == null) {
+            // altes Symbol: hat seine Form schon selbst
+            d.setBounds(0, 0, size, size); d.draw(c); return clipShape(c, bmp, size)
+        }
+        val fg = adaptive.foreground ?: return bmp
+        val e = (size * 0.36f).toInt()   // Motiv etwas größer, weil keine Fläche mehr drumherum ist
+        fg.setBounds(-e, -e, size + e, size + e)
+        val layer = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        fg.draw(Canvas(layer))
+        val bgColor = adaptive.background?.let { avgColor(it) }
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        if (bgColor != null && isWhitish(layer) && saturation(bgColor) > 0.2f) {
+            paint.colorFilter = android.graphics.PorterDuffColorFilter(bgColor, PorterDuff.Mode.SRC_IN)
+        }
+        c.drawBitmap(layer, 0f, 0f, paint)
+        return clipShape(c, bmp, size)
+    }
+
+    /** Motive, die bis an den Rand reichen, sauber in die Symbolform schneiden. */
+    private fun clipShape(c: Canvas, bmp: Bitmap, size: Int): Bitmap {
+        val clip = squircle(size.toFloat()).apply { fillType = Path.FillType.INVERSE_WINDING }
+        c.drawPath(clip, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
+        return bmp
+    }
+
+    private fun avgColor(d: Drawable): Int? {
+        val n = 24
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, n, n); d.draw(Canvas(b))
+        var r = 0L; var g = 0L; var bl = 0L; var cnt = 0
+        for (y in 0 until n) for (x in 0 until n) { val p = b.getPixel(x, y); if (Color.alpha(p) > 128) { r += Color.red(p); g += Color.green(p); bl += Color.blue(p); cnt++ } }
+        return if (cnt == 0) null else Color.rgb((r / cnt).toInt(), (g / cnt).toInt(), (bl / cnt).toInt())
+    }
+
+    private fun saturation(c: Int): Float { val hsv = FloatArray(3); Color.colorToHSV(c, hsv); return hsv[1] }
+
+    /** Motiv besteht (fast) nur aus Weiß/hellem Grau? */
+    private fun isWhitish(b: Bitmap): Boolean {
+        val step = maxOf(1, b.width / 32)
+        var vis = 0; var light = 0
+        for (y in 0 until b.height step step) for (x in 0 until b.width step step) {
+            val p = b.getPixel(x, y)
+            if (Color.alpha(p) < 100) continue
+            vis++
+            val hsv = FloatArray(3); Color.colorToHSV(p, hsv)
+            if (hsv[1] < 0.15f && hsv[2] > 0.8f) light++
+        }
+        return vis > 0 && light > vis * 0.85f
     }
 
     /**

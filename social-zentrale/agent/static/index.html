@@ -136,10 +136,12 @@ details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0;font-size:14px
   <div id="setupHint"></div>
   <div class="card">
     <h2>Neuer Beitrag</h2>
-    <div class="drop" id="drop">Videos hierher ziehen oder <u>klicken</u> (MP4, MOV, WEBM – ideal hochkant 9:16)
-      <input type="file" id="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" multiple hidden></div>
-    <label>Posten auf</label><div id="upTargets"></div>
-    <label for="note">Notiz für Claude (optional) – worum geht es, Ort, Produkt …</label>
+    <div class="drop" id="drop">Bilder oder Videos hierher ziehen oder <u>klicken</u><br><span class="mute">Bilder: JPG, PNG, WEBP · Videos: MP4, MOV, WEBM (ideal hochkant 9:16)</span>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm" multiple hidden></div>
+    <label>Bilder posten auf</label><div id="upImgTargets"></div>
+    <div class="mute">Instagram und Facebook: echter Bildbeitrag. TikTok und YouTube: Das Bild wird automatisch als kurzes Video (6 s) gepostet – dafür muss ffmpeg installiert sein.</div>
+    <label>Videos posten auf</label><div id="upTargets"></div>
+    <label for="note" id="noteLabel">Notiz für Claude (optional) – worum geht es, Ort, Produkt …</label>
     <input id="note" placeholder="z. B. Mein neues Rezept: Pasta in 10 Minuten">
     <div class="mute" id="upInfo" style="margin-top:8px"></div>
   </div>
@@ -186,9 +188,11 @@ details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0;font-size:14px
   <div class="hint">Alle Verbindungen sind kostenlos. Jede Plattform verlangt einmalig eine eigene „Entwickler-App“ – das ist ein Formular, kein Programmieren. Die genauen Klicks stehen unter „Anleitung“ bei jeder Plattform. Redirect-URI für alle: <code id="redir"></code></div>
   <div class="conn">
     <div class="card" id="conn-claude"><h2>Claude</h2>
-      <div class="mute">Schreibt Texte, Ideen und Analysen. Eigenes API-Konto auf platform.claude.com (nicht das Claude-Abo), wenige Cent pro Beitrag. Entweder Schlüssel eintragen – oder einmal im Terminal <code>ant auth login</code> und das Feld leer lassen.</div>
-      <label for="anthropic_api_key">API-Schlüssel</label><input id="anthropic_api_key" type="password" autocomplete="off">
-      <label for="model">Modell</label><select id="model"></select>
+      <div class="mute">Schreibt die kurzen Texte zu deinen Bildern und Videos, Ideen und Analysen.</div>
+      <label for="text_source">Wer schreibt die Texte?</label><select id="text_source"></select>
+      <div id="srcInfo" class="hint"></div>
+      <div id="apiBox"><label for="anthropic_api_key">API-Schlüssel (platform.claude.com)</label><input id="anthropic_api_key" type="password" autocomplete="off">
+      <label for="model">Modell</label><select id="model"></select></div>
       <div class="row" style="margin-top:12px"><button class="btn pri save">Speichern</button></div></div>
 
     <div class="card"><h2><span class="dot" style="background:var(--c-tiktok)"></span> TikTok</h2>
@@ -263,6 +267,7 @@ details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0;font-size:14px
     </div>
     <label>Wochentage</label><div id="wdays"></div>
     <label>Standard-Plattformen für neue Videos</label><div id="defTargets"></div>
+    <label>Standard-Plattformen für neue Bilder</label><div id="imgTargets"></div>
     <label class="inl" style="margin-top:12px"><input type="checkbox" id="auto_approve">Voll-Automatik: Texte von Claude ohne meine Freigabe posten</label>
     <div class="mute">Aus = du prüfst jeden Text und klickst „Freigeben“. Empfohlen, bis du Claudes Texten vertraust.</div>
     <div class="mute" style="margin-top:6px">Die Zentrale arbeitet, solange das Programm läuft (Laptop an). Verpasste Zeitfenster werden bis 2 Stunden, feste Termine bis 12 Stunden später nachgeholt.</div>
@@ -307,13 +312,14 @@ $$("#nav button").forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
 addEventListener("hashchange", ()=>openTab(location.hash.slice(1).replace(/[^a-z]/g,"")));
 
 // ---------- Einstellungen ----------
-const SIMPLE = ["model","tiktok_client_key","tiktok_mode","tiktok_privacy","meta_app_id","facebook_format","google_client_id","youtube_privacy","max_posts_per_day","meta_page_id"];
+const SIMPLE = ["text_source","model","tiktok_client_key","tiktok_mode","tiktok_privacy","meta_app_id","facebook_format","google_client_id","youtube_privacy","max_posts_per_day","meta_page_id"];
 const SECRETS = ["anthropic_api_key","tiktok_client_secret","meta_app_secret","google_client_secret"];
 const CHECKS = ["disable_comment","disable_duet","disable_stitch","auto_approve","instagram_share_to_feed","youtube_shorts_tag","weekly_report"];
 const PERSONA = ["niche","audience","tone","language","fixed_hashtags","cta","extra"];
 const targetBoxes = (id, sel) => S.order.map(p=>`<label class="inl"><input type="checkbox" value="${p}" ${sel.includes(p)?"checked":""}>${dot(p)}${PL[p]}</label>`).join("");
 function fillForm(){
   const s = S.settings;
+  $("#text_source").innerHTML = Object.entries(S.text_sources).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   $("#model").innerHTML = Object.entries(S.models).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   $("#tiktok_privacy").innerHTML = Object.entries(S.privacy_labels).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   $("#meta_page_id").innerHTML = S.meta_pages.map(p=>`<option value="${p.id}">${esc(p.name)}${p.instagram?" (Instagram: @"+esc(p.instagram)+")":" (kein Instagram verknüpft)"}</option>`).join("");
@@ -327,8 +333,10 @@ function fillForm(){
   $("#wdays").innerHTML = DAYS.map((d,i)=>`<label class="inl"><input type="checkbox" value="${i}" ${s.schedule.days.includes(i)?"checked":""}>${d}</label>`).join("");
   $("#defTargets").innerHTML = targetBoxes("def", s.default_targets);
   $("#upTargets").innerHTML = targetBoxes("up", s.default_targets);
+  $("#imgTargets").innerHTML = targetBoxes("img", s.image_targets);
+  $("#upImgTargets").innerHTML = targetBoxes("upimg", s.image_targets);
   $("#redir").textContent = S.redirect_uri;
-  ttModeUI(); formFilled = true;
+  ttModeUI(); srcUI(); formFilled = true;
 }
 function ttModeUI(){
   const d = $("#tiktok_mode").value==="direct";
@@ -337,6 +345,17 @@ function ttModeUI(){
     : "Das Video landet als Entwurf in deiner TikTok-App. Dort den Text (Knopf „Text kopieren“) einfügen und auf Posten tippen.";
 }
 $("#tiktok_mode").onchange = ttModeUI;
+function srcUI(){
+  const v = $("#text_source").value;
+  $("#apiBox").style.display = v==="api" ? "" : "none";
+  $("#srcInfo").innerHTML = v==="claude_code"
+    ? (S.claude_code_found ? "✓ Claude Code gefunden. Die Texte laufen über dein Claude-Abo – keine Extra-Kosten. Voraussetzung: Du hast dich in Claude Code einmal angemeldet (im Terminal <code>claude</code> starten)."
+                           : "⚠ Claude Code wurde auf diesem Computer nicht gefunden. Installiere Claude Code (claude.ai/code) und melde dich einmal an – oder wähle „Selbst schreiben“.")
+    : v==="manual" ? "Du schreibst Text und Hashtags selbst (oder lässt sie leer). Ideen und Statistik-Auswertung durch Claude sind dann aus."
+    : "Bezahlte Claude-API mit eigenem Guthaben. Nur nötig, wenn du kein Claude-Abo nutzen willst.";
+  $("#noteLabel").textContent = v==="manual" ? "Notiz (nur für dich, optional)" : "Notiz für Claude (optional) – worum geht es, Ort, Produkt …";
+}
+$("#text_source").onchange = srcUI;
 const checked = sel => $$(sel+" input:checked").map(c=>c.value);
 function collect(){
   const o = {};
@@ -346,6 +365,7 @@ function collect(){
   o.max_posts_per_day = +o.max_posts_per_day;
   o.schedule = {times: $("#times").value.split(/[,\s]+/).filter(Boolean).map(t=>t.length===4?"0"+t:t), days: checked("#wdays").map(Number)};
   o.default_targets = checked("#defTargets");
+  o.image_targets = checked("#imgTargets");
   o.persona = Object.fromEntries(PERSONA.map(k=>[k, $("#p_"+k).value])); o.persona.emojis = $("#p_emojis").checked;
   if (!S.meta_pages.length) delete o.meta_page_id;
   return o;
@@ -365,15 +385,16 @@ $("#file").onchange=e=>upload([...e.target.files]);
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
 drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");upload([...e.dataTransfer.files])};
+const isImg = n => /\.(jpe?g|png|webp)$/i.test(n);
 async function upload(files){
-  const targets = checked("#upTargets");
-  if (!targets.length) return toast("Bitte mindestens eine Plattform anhaken.");
   for (const [i,f] of files.entries()){
+    const targets = checked(isImg(f.name) ? "#upImgTargets" : "#upTargets");
+    if (!targets.length){ toast(`${f.name}: bitte mindestens eine Plattform anhaken.`, 5000); continue; }
     $("#upInfo").textContent = `Lade hoch ${i+1}/${files.length}: ${f.name} (${(f.size/1048576).toFixed(1)} MB)…`;
     try { await api(`/api/upload?name=${encodeURIComponent(f.name)}&note=${encodeURIComponent($("#note").value)}&targets=${targets.join(",")}`, f, true); }
     catch(e){ toast(f.name+": "+e.message, 6000) }
   }
-  $("#upInfo").textContent = files.length ? "Fertig. Claude schreibt jetzt die Texte (ein paar Sekunden)." : "";
+  $("#upInfo").textContent = !files.length ? "" : S.settings.text_source==="manual" ? "Fertig. Trage unten Texte ein (oder lass sie leer) und klicke „Freigeben“." : "Fertig. Claude schreibt jetzt die Texte (ein paar Sekunden).";
   $("#file").value=""; refresh();
 }
 
@@ -410,9 +431,9 @@ function buildItem(it){
          <label>${p==="youtube"?"Beschreibung":"Text"}</label><textarea class="f-cap" ${done||locked?"readonly":""}>${esc(t.caption)}</textarea>
          <label>Hashtags</label><input class="f-tags" value="${esc((t.hashtags||[]).join(" "))}" ${done||locked?"readonly":""}></div>`; }).join("")}`;
   el.innerHTML = `
-    <video src="/media/${it.id}" preload="metadata" controls muted playsinline></video>
+    ${it.kind==="image" ? `<img src="/media/${it.id}" alt="" style="width:140px;max-height:250px;object-fit:cover;border-radius:8px">` : `<video src="/media/${it.id}" preload="metadata" controls muted playsinline></video>`}
     <div style="min-width:0">
-      <div><b>${esc(it.original_name)}</b><span class="st ${it.status}">${STL[it.status]||it.status}</span></div>
+      <div><b>${esc(it.original_name)}</b><span class="st ${it.status}">${it.status==="text_fertig"&&S.settings.text_source==="manual"?"Text eintragen & freigeben":(STL[it.status]||it.status)}</span></div>
       ${it.note?`<div class="mute">Notiz: ${esc(it.note)}</div>`:""}
       <div class="row" style="margin-top:6px">${it.targets.map(p=>`<span class="pill">${dot(p)}${PL[p]}</span>`).join("")}
         ${!done&&!locked?'<button class="btn sm" data-a="targets">Plattformen ändern</button>':""}</div>
@@ -430,7 +451,7 @@ function buildItem(it){
         ${it.status==="freigegeben"?'<button class="btn sm" data-a="unapprove">Freigabe zurücknehmen</button>':""}
         ${!done&&!locked&&it.status!=="neu"?'<button class="btn sm" data-a="save">Speichern</button>':""}
         ${it.status!=="neu"?'<button class="btn sm" data-a="copy">Text kopieren</button>':""}
-        ${!done&&!locked?'<button class="btn sm" data-a="regen">Neu schreiben lassen</button>':""}
+        ${!done&&!locked&&S.settings.text_source!=="manual"?'<button class="btn sm" data-a="regen">Neu schreiben lassen</button>':""}
         ${!done&&!locked&&it.status!=="neu"?`<button class="btn cy sm" data-a="post">${it.status==="teilweise"||it.status==="fehler"?"Erneut versuchen":"Jetzt posten"}</button>`:""}
         ${!locked?'<button class="btn sm" data-a="del">Löschen</button>':""}
       </div></div>`;
@@ -450,7 +471,7 @@ async function act(it, a, el){
   try {
     if (a==="targets"){ el.querySelector(".tsel").hidden=false; return; }
     if (a==="savetargets"){ await api(`/api/items/${it.id}`, {targets:$$(`[data-id="${it.id}"] .tsel input:checked`).map(c=>c.value)});
-      if (it.status!=="neu") await api(`/api/items/${it.id}/regenerate`,{}); }
+      if (it.status!=="neu" && S.settings.text_source!=="manual") await api(`/api/items/${it.id}/regenerate`,{}); }
     if (a==="save"){ await api(`/api/items/${it.id}`, editBody(el)); toast("Gespeichert ✓"); }
     if (a==="approve"){ await api(`/api/items/${it.id}`, {...editBody(el), status:"freigegeben"}); toast("Freigegeben ✓"); }
     if (a==="unapprove"){ await api(`/api/items/${it.id}`, {status:"text_fertig"}); }
@@ -601,7 +622,10 @@ function renderHeader(){
   const ps = S.order.map(k=>{ const p=S.platforms[k]; const n=p.account&&p.account.name;
     return `<span class="pill ${p.connected?"ok":""}" title="${p.connected?"verbunden":"nicht verbunden"}">${dot(k)}${p.label}${p.connected?" ✓":""}</span>`; }).join("");
   const n = S.next_slot ? new Date(S.next_slot).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"}) : "kein Zeitfenster";
-  $("#pills").innerHTML = `<span class="pill ${S.claude_ready?"ok":"bad"}" title="${S.claude_ready?"":"Kein Schlüssel – funktioniert nur nach ant auth login"}">Claude${S.claude_ready?" ✓":"*"}</span>${ps}<span class="pill">Nächstes Fenster: ${n}</span>`;
+  const src = S.settings.text_source;
+  const cl = src==="manual" ? '<span class="pill">Texte: selbst</span>'
+    : `<span class="pill ${S.claude_ready?"ok":"bad"}">${src==="claude_code"?"Claude-Abo":"Claude-API"}${S.claude_ready?" ✓":" ⚠"}</span>`;
+  $("#pills").innerHTML = `${cl}${ps}<span class="pill">Nächstes Fenster: ${n}</span>`;
   $$(".pstat").forEach(el=>{ const p=S.platforms[el.dataset.p];
     el.innerHTML = p.connected ? `<div class="okc" style="font-size:14px;margin-bottom:6px">✓ ${p.label} verbunden${p.account&&p.account.name?" als "+esc(p.account.name):""}</div>`
       : `<div class="mute" style="margin-bottom:6px">${p.label}: nicht verbunden${p.configured?"":" – erst Zugangsdaten eintragen"}</div>`; });

@@ -24,7 +24,6 @@ from .scheduler import Agent, next_slot
 from .store import Store
 
 STATIC = Path(__file__).parent / "static"
-VIDEO_EXT = {".mp4", ".mov", ".webm"}
 MAX_UPLOAD = 4 * 1024 ** 3
 
 
@@ -66,7 +65,10 @@ class App:
             "models": claude_writer.MODELS,
             "privacy_labels": PRIVACY_LABELS,
             "redirect_uri": self.redirect_uri,
-            "claude_ready": bool(s.settings["anthropic_api_key"]),
+            "claude_ready": {"api": bool(s.settings["anthropic_api_key"]), "manual": True,
+                             "claude_code": bool(claude_writer.claude_code_path())}[s.settings["text_source"]],
+            "claude_code_found": bool(claude_writer.claude_code_path()),
+            "text_sources": claude_writer.TEXT_SOURCES,
             "reports": sorted((f.name for f in s.report_dir.glob("*.html")), reverse=True)[:30],
             "stats_at": s.meta.get("stats_at"),
         }
@@ -209,12 +211,14 @@ class Handler(BaseHTTPRequestHandler):
         patch = {k: v for k, v in patch.items() if k in store.settings}
         choices = {"tiktok_mode": ("inbox", "direct"), "tiktok_privacy": tuple(PRIVACY_LABELS),
                    "model": tuple(claude_writer.MODELS), "facebook_format": ("reel", "video"),
+                   "text_source": tuple(claude_writer.TEXT_SOURCES),
                    "youtube_privacy": ("public", "unlisted", "private")}
         for k, allowed in choices.items():
             if k in patch and patch[k] not in allowed:
                 return self._err(f"Ungültiger Wert für {k}")
-        if "default_targets" in patch:
-            patch["default_targets"] = [t for t in ORDER if t in (patch["default_targets"] or [])]
+        for k in ("default_targets", "image_targets"):
+            if k in patch:
+                patch[k] = [t for t in ORDER if t in (patch[k] or [])]
         if "max_posts_per_day" in patch:
             try:
                 patch["max_posts_per_day"] = max(0, min(15, int(patch["max_posts_per_day"])))
@@ -244,8 +248,9 @@ class Handler(BaseHTTPRequestHandler):
         note = (q.get("note") or [""])[0][:1000]
         targets = [t for t in ORDER if t in (q.get("targets") or [""])[0].split(",")]
         ext = Path(name).suffix.lower()
-        if ext not in VIDEO_EXT:
-            return self._err("Nur MP4, MOV oder WEBM.")
+        kind = media.kind_of(name)
+        if kind is None:
+            return self._err("Nur Videos (MP4, MOV, WEBM) oder Bilder (JPG, PNG, WEBP).")
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_UPLOAD:
             return self._err("Datei leer oder größer als 4 GB.")
@@ -261,8 +266,8 @@ class Handler(BaseHTTPRequestHandler):
         if remaining:
             target.unlink(missing_ok=True)
             return self._err("Upload abgebrochen.")
-        item = self.app.store.add_item(target, name, note, targets or None)
-        self.app.store.add_log(f"Video hinzugefügt: „{name}“")
+        item = self.app.store.add_item(target, name, note, targets or None, kind=kind)
+        self.app.store.add_log(f"{'Bild' if kind == 'image' else 'Video'} hinzugefügt: „{name}“")
         self._json({"ok": True, "item": item})
 
     def _item(self, item_id: str, action: str | None):
@@ -328,13 +333,6 @@ class Handler(BaseHTTPRequestHandler):
             if body["status"] not in ("text_fertig", "freigegeben"):
                 return self._err("Ungültiger Status")
             patch["status"] = body["status"]
-        if patch.get("status") == "freigegeben" or (item["status"] == "freigegeben" and "targets" in patch):
-            targets = patch.get("targets", item["targets"])
-            texts = patch.get("texts", item.get("texts") or {})
-            empty = [t for t in targets if not (texts.get(t) or {}).get("caption") and t != "tiktok"]
-            if empty:
-                return self._err("Text fehlt für: " + ", ".join(self.app.platforms[t].label for t in empty)
-                                 + " – „Neu schreiben lassen“ oder selbst ausfüllen.")
         self._json({"ok": True, "item": store.update_item(item["id"], **patch)})
 
     # ---------- Claude ----------

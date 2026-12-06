@@ -66,9 +66,12 @@ class Agent:
     # ---------- Texte ----------
     def write_texts(self, item_id: str) -> dict:
         item = self.store.get(item_id)
+        if self.store.settings["text_source"] == "manual":
+            return self.store.update_item(item_id, status="text_fertig", error="")
         path = self.store.media_path(item)
-        result = self.writer.write_texts(self.store.settings, media.frames_jpeg(path), item["original_name"],
-                                         item.get("note", ""), media.duration_seconds(path), item["targets"])
+        result = self.writer.write_texts(self.store.settings, media.preview_images(path), item["original_name"],
+                                         item.get("note", ""), media.duration_seconds(path), item["targets"],
+                                         kind=item.get("kind", "video"))
         status = "freigegeben" if self.store.settings["auto_approve"] else "text_fertig"
         self.store.add_log(f"Texte erstellt für „{item['original_name']}“")
         return self.store.update_item(item_id, status=status, error="", texts=result["texts"], reason=result["reason"])
@@ -99,7 +102,8 @@ class Agent:
             try:
                 if not plat.connected():
                     raise PlatformError(key, "not_connected", "", f"{plat.label} ist nicht verbunden.")
-                res = plat.publish(path, text, on_progress=lambda p, k=pkey: self.progress.__setitem__(k, p))
+                fn = plat.publish_image if item.get("kind") == "image" else plat.publish
+                res = fn(path, text, on_progress=lambda p, k=pkey: self.progress.__setitem__(k, p))
             except PlatformError as e:
                 self.store.set_result(item_id, key, status="fehler", error=str(e))
                 self.store.add_log(f"{plat.label}: „{item['original_name']}“ fehlgeschlagen – {e}", "error")

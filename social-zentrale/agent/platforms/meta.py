@@ -17,6 +17,7 @@ VERSION = os.environ.get("ZENTRALE_GRAPH_VERSION", "v27.0")
 GRAPH = f"https://graph.facebook.com/{VERSION}"
 GRAPH_VIDEO = f"https://graph-video.facebook.com/{VERSION}"
 RUPLOAD = "https://rupload.facebook.com"
+IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 DIALOG = f"https://www.facebook.com/{VERSION}/dialog/oauth"
 
 SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "read_insights",
@@ -155,6 +156,24 @@ class Facebook(MetaBase):
             raise _err(self.key, out, status)
         return {"id": out["id"], "url": f"https://www.facebook.com/{p['id']}/videos/{out['id']}", "note": ""}
 
+    def upload_photo(self, path: Path, message: str, published: bool) -> dict:
+        p = self.page()
+        size, ctype, body = multipart({"message": message if published else None,
+                                       "published": "true" if published else "false",
+                                       "access_token": p["access_token"]}, "source", path,
+                                      IMAGE_TYPES.get(path.suffix.lower(), "image/jpeg"))
+        status, _, raw = http("POST", f"{GRAPH}/{p['id']}/photos", data=body, timeout=300, platform=self.key,
+                              headers={"Content-Type": ctype, "Content-Length": str(size)})
+        out = parse_json(raw)
+        if status >= 400 or "error" in out or not out.get("id"):
+            raise _err(self.key, out, status)
+        return out
+
+    def publish_image(self, path: Path, text: dict, on_progress=None) -> dict:
+        out = self.upload_photo(path, text["full"][:self.max_caption], published=True)
+        post = out.get("post_id") or out["id"]
+        return {"id": post, "url": f"https://www.facebook.com/{post}", "note": ""}
+
     def stats(self) -> dict:
         p = self.page()
         info = self.graph("GET", p["id"], params={"fields": "name,followers_count,fan_count"})
@@ -228,6 +247,40 @@ class Instagram(MetaBase):
         except PlatformError:
             pass
         return {"id": mid, "url": url, "note": ""}
+
+    def publish_image(self, path: Path, text: dict, on_progress=None, sleep=time.sleep) -> dict:
+        """Instagram nimmt Bilder nur per öffentlicher Adresse an. Deshalb: Bild unveröffentlicht auf die
+        eigene Facebook-Seite laden, dessen Adresse an Instagram geben, danach wieder löschen."""
+        ig = self.ig_id()
+        fb = Facebook(self.store)
+        photo = fb.upload_photo(path, "", published=False)
+        try:
+            imgs = self.graph("GET", photo["id"], params={"fields": "images"}).get("images") or []
+            if not imgs:
+                raise self.err("bad_response", "", "Bildadresse konnte nicht ermittelt werden.")
+            url = max(imgs, key=lambda i: i.get("width", 0))["source"]
+            c = self.graph("POST", f"{ig}/media", data={"image_url": url, "caption": text["full"][:self.max_caption]})
+            cid = c.get("id")
+            for _ in range(60):
+                code = self.graph("GET", cid, params={"fields": "status_code"}).get("status_code")
+                if code == "FINISHED":
+                    break
+                if code in ("ERROR", "EXPIRED"):
+                    raise self.err("processing_failed", "", "Instagram konnte das Bild nicht verarbeiten "
+                                                            "(Seitenverhältnis zwischen 4:5 und 1,91:1 nötig).")
+                sleep(2)
+            mid = self.graph("POST", f"{ig}/media_publish", data={"creation_id": cid}).get("id", "")
+        finally:
+            try:
+                self.graph("DELETE", photo["id"])
+            except PlatformError:
+                pass
+        link = ""
+        try:
+            link = self.graph("GET", mid, params={"fields": "permalink"}).get("permalink", "")
+        except PlatformError:
+            pass
+        return {"id": mid, "url": link, "note": ""}
 
     def stats(self) -> dict:
         ig = self.ig_id()

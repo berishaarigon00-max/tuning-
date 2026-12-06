@@ -4,7 +4,7 @@ Deine eigene Social-Media-Zentrale für **TikTok, Instagram, YouTube und Faceboo
 
 | Funktion | Was sie macht |
 |---|---|
-| **Planen & Posten** | Video hochladen und Plattformen anhaken. **Claude** schreibt für jede Plattform einen passenden Text: TikTok kurz, Instagram mit Zeilenumbrüchen, YouTube mit Titel. Du gibst frei, dann postet die Zentrale zum festen Termin oder im nächsten Zeitfenster aus deinem Zeitplan. |
+| **Planen & Posten** | Bild oder Video hochladen und Plattformen anhaken. Den Text schreibst du selbst, oder **Claude** schreibt für jede Plattform einen passenden Text: TikTok kurz, Instagram mit Zeilenumbrüchen, YouTube mit Titel. Du gibst frei, dann postet die Zentrale zum festen Termin oder im nächsten Zeitfenster aus deinem Zeitplan. |
 | **Kalender** | Vergangene Woche und die nächsten zwei Wochen: was gepostet wurde und was geplant ist. |
 | **Statistik-Dashboard** | Follower, Follower-Verlauf, Aufrufe, Likes, Kommentare und Engagement pro Plattform, dazu deine Top-Posts. Die Zahlen werden automatisch alle 6 Stunden geholt. |
 | **Beste Postzeit** | Eine Heatmap zeigt, zu welchen Wochentagen und Uhrzeiten deine Posts am besten laufen. Mit einem Klick übernimmst du die Zeiten in den Zeitplan. |
@@ -20,7 +20,11 @@ Deine eigene Social-Media-Zentrale für **TikTok, Instagram, YouTube und Faceboo
 |---|---|
 | Diese App | 0 € |
 | Entwickler-Apps bei TikTok, Meta und Google | 0 € |
-| Claude-API für Texte und Analysen | etwa 0,1–4 Cent pro Beitrag, je nach Modell. 5 € Guthaben reichen für Hunderte Beiträge. |
+| Texte über dein **Claude-Abo** (Claude Code) | 0 € extra. Zählt nur zu den Nutzungslimits deines Abos. **Standard.** |
+| Texte selbst schreiben | 0 € |
+| Claude-API (nur falls du sie willst) | etwa 0,1–4 Cent pro Beitrag |
+
+Die Textquelle stellst du unter **Einstellungen → Texte** ein.
 
 ---
 
@@ -40,11 +44,23 @@ Danach öffnet sich der Browser mit `http://localhost:8766`.
 
 ---
 
+## Bilder posten
+
+| Plattform | So wird das Bild gepostet |
+|---|---|
+| Instagram | als normaler Bild-Beitrag |
+| Facebook-Seite | als Foto-Beitrag |
+| TikTok, YouTube | als 6-Sekunden-Video aus dem Bild. Dafür ist ffmpeg nötig. Beide nehmen per Schnittstelle keine Bild-Dateien an. |
+
+Neue Bilder gehen standardmäßig an Instagram und Facebook. Das änderst du unter **Einstellungen**. Der Text ist optional.
+
+---
+
 ## Einrichtung (einmalig)
 
 Alles Weitere machst du im Tab **Verbindungen**. Jede Plattform hat dort eine aufklappbare **Anleitung** mit den genauen Klicks. Die Redirect-URI ist überall `http://localhost:8766/callback/`.
 
-1. **Claude:** Konto auf [platform.claude.com](https://platform.claude.com) anlegen und Guthaben aufladen. Dann einmal `ant auth login` ausführen oder einen API-Schlüssel eintragen.
+1. **Texte:** Nichts zu tun, wenn Claude Code auf dem Laptop installiert und mit deinem Abo angemeldet ist (einmal `claude` im Terminal starten und einloggen). Die Zentrale ruft es im Hintergrund auf. Ohne Claude Code wählst du „Selbst schreiben“.
 2. **TikTok:** Auf developers.tiktok.com eine App anlegen.
    - Produkte: Login Kit und Content Posting API
    - Scopes: `user.info.basic`, `user.info.stats`, `video.list`, `video.upload`

@@ -134,6 +134,17 @@ class Platform:
         """Gibt {"id":..., "url":..., "note":...} zurück."""
         raise NotImplementedError
 
+    def publish_image(self, path: Path, text: dict, on_progress=None) -> dict:
+        """Standard: Bild als kurzes Video hochladen (TikTok/YouTube haben keinen Bild-Upload per Datei)."""
+        from ..media import image_to_video
+        try:
+            video = image_to_video(path)
+        except RuntimeError as e:
+            raise self.err("image_unsupported", "", str(e))
+        res = self.publish(video, text, on_progress)
+        res["note"] = ((res.get("note") or "") + " Bild wurde als kurzes Video gepostet.").strip()
+        return res
+
     def stats(self) -> dict:
         """{"account": {"name", "followers", ...}, "posts": [{id,title,created,url,views,likes,comments,shares}]}"""
         raise NotImplementedError

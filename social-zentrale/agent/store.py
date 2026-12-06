@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 
 DEFAULT_SETTINGS = {
+    "text_source": "claude_code",      # claude_code (Abo) | manual | api
     "model": "claude-opus-5-5",
     "anthropic_api_key": "",
     # TikTok
@@ -35,6 +36,7 @@ DEFAULT_SETTINGS = {
     "youtube_shorts_tag": True,
     # Agent
     "default_targets": ["tiktok"],
+    "image_targets": ["instagram", "facebook"],
     "auto_approve": False,
     "max_posts_per_day": 2,
     "schedule": {"times": ["18:00"], "days": [0, 1, 2, 3, 4, 5, 6]},
@@ -177,10 +179,12 @@ class Store:
 
     # ---------- Warteschlange ----------
     def add_item(self, file: Path, original_name: str, note: str = "", targets: list[str] | None = None,
-                 scheduled_at: float | None = None) -> dict:
+                 scheduled_at: float | None = None, kind: str = "video") -> dict:
+        default = self.settings["image_targets" if kind == "image" else "default_targets"]
         item = {
             "id": uuid.uuid4().hex[:12], "file": file.name, "original_name": original_name, "note": note,
-            "status": "neu", "targets": list(targets or self.settings["default_targets"]),
+            "kind": kind, "status": "neu" if self.settings["text_source"] != "manual" else "text_fertig",
+            "targets": list(targets or default),
             "texts": {}, "reason": "", "scheduled_at": scheduled_at, "results": {}, "error": "",
             "created": time.time(),
         }
@@ -214,6 +218,7 @@ class Store:
             if item is None:
                 return
             (self.media_dir / item["file"]).unlink(missing_ok=True)
+            (self.media_dir / item["file"]).with_suffix(".bild.mp4").unlink(missing_ok=True)
             self.items.remove(item)
             self.save()
 

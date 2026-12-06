@@ -3,6 +3,10 @@
 import copy
 import datetime as dt
 import json
+import os
+import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -98,6 +102,17 @@ class Fake(BaseHTTPRequestHandler):
         if p == "/graph/me/accounts":
             return self._send(200, {"data": [{"id": "page1", "name": "Meine Seite", "access_token": "page-tok",
                                               "instagram_business_account": {"id": "ig1", "username": "meinig"}}]})
+        if p == "/graph/page1/photos":
+            Fake.uploads.setdefault("fb_photos", []).append((self.headers.get("Content-Type"), raw))
+            if b'name="published"\r\n\r\nfalse' in raw:
+                return self._send(200, {"id": "photo_tmp"})
+            return self._send(200, {"id": "photo1", "post_id": "page1_99"})
+        if p == "/graph/photo_tmp":
+            if method == "DELETE":
+                Fake.uploads["deleted"] = True
+                return self._send(200, {"success": True})
+            return self._send(200, {"images": [{"width": 320, "source": "https://cdn/klein.jpg"},
+                                               {"width": 1080, "source": "https://cdn/gross.jpg"}]})
         if p == "/graph/page1/video_reels":
             f = {k: v[0] for k, v in urllib.parse.parse_qs(raw.decode()).items()}
             if f["upload_phase"] == "start":
@@ -172,6 +187,9 @@ class Fake(BaseHTTPRequestHandler):
     def do_PUT(self):
         self._route("PUT")
 
+    def do_DELETE(self):
+        self._route("DELETE")
+
 
 class StubWriter:
     WriterError = claude_writer.WriterError
@@ -179,7 +197,8 @@ class StubWriter:
     def __init__(self, fail=False):
         self.fail = fail
 
-    def write_texts(self, settings, frames, filename, note, duration, targets):
+    def write_texts(self, settings, frames, filename, note, duration, targets, kind="video"):
+        self.kind = kind
         if self.fail:
             raise claude_writer.WriterError("Claude-Zugang ungültig")
         texts = {t: {"caption": f"{t}-Text zu {filename}", "hashtags": ["test"]} for t in targets}
@@ -211,7 +230,7 @@ class Base(unittest.TestCase):
         Fake.calls, Fake.uploads, Fake.tt_status, Fake.ig_status, Fake.fail = [], {}, [], [], {}
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(self.tmp.name)
-        self.store.update_settings({"tiktok_client_key": "ck", "tiktok_client_secret": "cs",
+        self.store.update_settings({"text_source": "api", "tiktok_client_key": "ck", "tiktok_client_secret": "cs",
                                     "meta_app_id": "app", "meta_app_secret": "sec",
                                     "google_client_id": "gid", "google_client_secret": "gsec"})
 
@@ -571,8 +590,12 @@ class TestWeb(Base):
         item = json.loads(body)["item"]
         self.assertEqual((item["original_name"], item["targets"]), ("x.mp4", ["instagram", "youtube"]))
         iid = item["id"]
-        # Freigeben ohne Texte → Fehler
-        self.assertEqual(self.req(f"/api/items/{iid}", {"status": "freigegeben"})[0], 400)
+        # Freigeben ohne Text ist erlaubt (Bilder dürfen ohne Text gepostet werden)
+        self.assertEqual(self.req(f"/api/items/{iid}", {"status": "freigegeben"})[0], 200)
+        # Bild-Upload
+        code, body, _ = self.req("/api/upload?name=foto.png", b"\x89PNG" + b"0" * 100, raw=True)
+        self.assertEqual(json.loads(body)["item"]["kind"], "image")
+        self.assertEqual(self.req("/api/upload?name=x.exe", b"1", raw=True)[0], 400)
         when = (dt.datetime.now() + dt.timedelta(days=1)).replace(microsecond=0)
         code, body, _ = self.req(f"/api/items/{iid}", {
             "texts": {"instagram": {"caption": "Hallo", "hashtags": "#a b"},
@@ -624,6 +647,149 @@ class TestWeb(Base):
         code, body, _ = self.req("/")
         self.assertEqual(code, 200)
         self.assertIn(b"Social", body)
+
+
+# ======================= Bilder, Claude-Abo, Selbst schreiben =======================
+HAS_FFMPEG = bool(shutil.which("ffmpeg"))
+
+
+def make_png(path: Path, w=640, h=800):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=orange:s={w}x{h}", "-frames:v", "1",
+                    str(path)], check=True)
+
+
+class TestImages(Base):
+    def setUp(self):
+        super().setUp()
+        self.connect_all()
+        self.a = scheduler.Agent(self.store, writer=StubWriter())
+        self.img = Path(self.tmp.name) / "foto.jpg"
+        self.img.write_bytes(b"\xff\xd8\xff" + b"\x00" * 2000)
+        self.text = {"caption": "Schönes Foto", "hashtags": ["a"], "full": "Schönes Foto\n\n#a"}
+
+    def test_facebook_photo(self):
+        r = self.a.platforms["facebook"].publish_image(self.img, self.text)
+        self.assertEqual(r["url"], "https://www.facebook.com/page1_99")
+        ctype, raw = Fake.uploads["fb_photos"][0]
+        self.assertIn(b'name="message"\r\n\r\nSch\xc3\xb6nes Foto', raw)
+        self.assertIn(b"Content-Type: image/jpeg", raw)
+
+    def test_instagram_photo_via_unpublished_page_photo(self):
+        r = self.a.platforms["instagram"].publish_image(self.img, self.text, sleep=lambda s: None)
+        self.assertEqual(r["id"], "igmedia1")
+        _, f = Fake.uploads["ig_create"]
+        self.assertEqual((f["image_url"], f["caption"]), ("https://cdn/gross.jpg", "Schönes Foto\n\n#a"))
+        self.assertNotIn("media_type", f)
+        self.assertTrue(Fake.uploads.get("deleted"))  # Hilfsbild wieder gelöscht
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg fehlt")
+    def test_tiktok_image_as_video(self):
+        png = Path(self.tmp.name) / "bild.png"
+        make_png(png)
+        tt = self.a.platforms["tiktok"]
+        orig = tt.wait_done
+        tt.wait_done = lambda pid: orig(pid, sleep=lambda s: None)
+        r = tt.publish_image(png, self.text)
+        self.assertIn("kurzes Video", r["note"])
+        video = png.with_suffix(".bild.mp4")
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                              "-of", "csv=p=0", str(video)], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(out, "1080,1920")
+        self.assertEqual(Fake.uploads["tiktok"][0][1], video.stat().st_size)
+
+    def test_image_item_flow(self):
+        dest = self.store.media_dir / "x.jpg"
+        dest.write_bytes(self.img.read_bytes())
+        it = self.store.add_item(dest, "x.jpg", kind="image")
+        self.assertEqual(it["targets"], ["instagram", "facebook"])  # Standard für Bilder
+        w = StubWriter()
+        self.a.writer = w
+        self.a.write_texts(it["id"])
+        self.assertEqual(w.kind, "image")
+        got = self.a.post(it["id"])
+        self.assertEqual(got["status"], "gepostet", got["results"])
+
+
+FAKE_CLAUDE = r"""#!/usr/bin/env python3
+import json, os, sys
+prompt = sys.stdin.read()
+args = sys.argv[1:]
+files = sorted(f for f in os.listdir(".") if f.startswith("bild"))
+mode = os.environ.get("FAKE_CLAUDE_MODE", "ok")
+if mode == "limit":
+    print(json.dumps({"type": "result", "is_error": True, "result": "Claude usage limit reached"})); sys.exit(1)
+data = {"facebook": {"caption": "Abo-Text", "hashtags": ["abo"]}, "reason": "r",
+        "_debug": {"args": args, "files": files, "api_key_seen": "ANTHROPIC_API_KEY" in os.environ,
+                   "mentions_files": all(f in prompt for f in files), "schema": "JSON-Schema" in prompt}}
+print(json.dumps({"type": "result", "is_error": False, "result": "Hier:\n```json\n" + json.dumps(data) + "\n```"}))
+"""
+
+
+@unittest.skipIf(sys.platform == "win32", "Ersatz-claude nur für Unix")
+class TestClaudeCode(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        exe = Path(self.tmp.name) / "claude"
+        exe.write_text(FAKE_CLAUDE.replace("python3", sys.executable.replace("\\", "/"), 1))
+        exe.chmod(0o755)
+        self.old_path = os.environ["PATH"]
+        os.environ["PATH"] = self.tmp.name + os.pathsep + self.old_path
+        os.environ["ANTHROPIC_API_KEY"] = "sollte-nicht-weitergegeben-werden"
+        self.s = copy.deepcopy(DEFAULT_SETTINGS)
+
+    def tearDown(self):
+        os.environ["PATH"] = self.old_path
+        os.environ.pop("ANTHROPIC_API_KEY", None)
+        os.environ.pop("FAKE_CLAUDE_MODE", None)
+        self.tmp.cleanup()
+
+    def test_uses_subscription_cli(self):
+        self.assertEqual(self.s["text_source"], "claude_code")
+        captured = {}
+        orig = claude_writer._extract_json
+
+        def spy(text):
+            captured.update(orig(text))
+            return captured
+        claude_writer._extract_json = spy
+        try:
+            r = claude_writer.write_texts(self.s, [(b"\x89PNG", "image/png")], "f.png", "", None, ["facebook"], kind="image")
+        finally:
+            claude_writer._extract_json = orig
+        self.assertEqual(r["texts"]["facebook"]["caption"], "Abo-Text")
+        dbg = captured["_debug"]
+        self.assertEqual(dbg["files"], ["bild1.png"])
+        self.assertTrue(dbg["mentions_files"] and dbg["schema"])
+        self.assertFalse(dbg["api_key_seen"])  # Abo statt API: Schlüssel wird nicht weitergegeben
+        self.assertIn("-p", dbg["args"])
+        self.assertIn("Read", dbg["args"])
+        self.assertIn("--json-schema", dbg["args"])
+
+    def test_limit_message(self):
+        os.environ["FAKE_CLAUDE_MODE"] = "limit"
+        with self.assertRaises(claude_writer.WriterError) as cm:
+            claude_writer.analyze(self.s, {"x": 1})
+        self.assertIn("Kontingent", str(cm.exception))
+
+    def test_not_installed(self):
+        os.environ["PATH"] = "/nonexistent"
+        with self.assertRaises(claude_writer.WriterError) as cm:
+            claude_writer.video_ideas(self.s)
+        self.assertIn("nicht gefunden", str(cm.exception))
+
+
+class TestManual(Base):
+    def test_manual_mode_no_claude(self):
+        self.store.update_settings({"text_source": "manual"})
+        dest = self.store.media_dir / "m.jpg"
+        dest.write_bytes(b"x")
+        it = self.store.add_item(dest, "m.jpg", kind="image")
+        self.assertEqual(it["status"], "text_fertig")
+        w = StubWriter(fail=True)
+        scheduler.Agent(self.store, writer=w).tick()  # darf Claude nicht aufrufen
+        self.assertEqual(self.store.get(it["id"])["status"], "text_fertig")
+        with self.assertRaises(claude_writer.WriterError):
+            claude_writer.video_ideas(self.store.settings)
 
 
 if __name__ == "__main__":

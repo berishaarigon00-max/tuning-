@@ -64,11 +64,11 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
-        window.insetsController?.setSystemBarsAppearance(
-            if (dark) 0 else android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
         stage = FrameLayout(this).apply { setBackgroundColor(BG) }
         setContentView(stage)
+        window.decorView.windowInsetsController?.setSystemBarsAppearance(
+            if (dark) 0 else android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
         stage.setOnApplyWindowInsetsListener { _, ins ->
             val b = ins.getInsets(WindowInsets.Type.systemBars())
             if (b.top != topInset || b.bottom != bottomInset) { topInset = b.top; bottomInset = b.bottom; stack.forEach { rebuild(it) } }
@@ -76,6 +76,7 @@ class SettingsActivity : Activity() {
         }
         if (intent.getBooleanExtra("welcome", false)) push("Willkommen", root = true) { setupPage(welcome = true) }
         else push("Einstellungen", root = true) { rootPage() }
+        if (intent.getStringExtra("page") == "setup") push("Einrichtung") { setupPage(false) }
     }
 
     override fun onResume() { super.onResume(); stack.lastOrNull()?.let { rebuild(it) } }
@@ -289,7 +290,7 @@ class SettingsActivity : Activity() {
                 setOnClickListener { push("Info") { aboutPage() } }
             }
             r.addView(android.widget.ImageView(this@SettingsActivity).apply {
-                setImageBitmap(IconFactory.render(packageManager.getApplicationIcon(packageName), 120))
+                try { setImageBitmap(IconFactory.render(packageManager.getApplicationIcon(packageName), 120)) } catch (_: Exception) {}
             }, Ui.llp(60.dp, 60.dp))
             val t = Ui.vbox(this@SettingsActivity)
             t.addView(Ui.text(this@SettingsActivity, "Glas", 22f, TXT, 500))
@@ -339,7 +340,7 @@ class SettingsActivity : Activity() {
 
     private fun searchIndex(): List<Triple<String, String, () -> Unit>> = listOf(
         Triple("Standard-Launcher", "Allgemein", { requestHome() }),
-        Triple("Mitteilungszugriff", "Mitteilungen", { sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }),
+        Triple("Mitteilungszugriff", "Mitteilungen", { openListenerAccess() }),
         Triple("Zähler an App-Symbolen", "Mitteilungen", { push("Mitteilungen") { notificationsPage() } }),
         Triple("Steuerelemente anpassen", "Kontrollzentrum", { push("Kontrollzentrum") { controlCenterPage() } }),
         Triple("Raster / Symbolgröße", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
@@ -360,14 +361,14 @@ class SettingsActivity : Activity() {
 
     private fun Page.setupPage(welcome: Boolean) {
         if (welcome) text("Ein paar Schritte, dann ist alles bereit. Jeder Punkt lässt sich später in den Einstellungen ändern.", 16f)
+        restrictedHint()
         group("Wichtig", "Ohne Standard-Launcher öffnet die Home-Taste weiter den Samsung-Startbildschirm.") {
             perm("Als Standard-Launcher", 0xFF007AFF.toInt() to "grid", "Home-Taste öffnet Glas", isDefaultHome()) { requestHome() }
             perm("Mitteilungszugriff", 0xFFFF3B30.toInt() to "bell", "Mitteilungsfeld, Zähler, Musik", notificationAccess()) {
-                sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+                openListenerAccess() }
             perm("Glas-Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Mitteilungen & Kontrollzentrum in jeder App", EdgeService.enabled(this@SettingsActivity)) {
                 sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
         }
-        restrictedHint()
         permissionGroup("Kontrollzentrum & Heute")
         if (welcome) {
             val done = Ui.text(this@SettingsActivity, "Los geht's", 17f, Color.WHITE, 600).apply {
@@ -378,12 +379,26 @@ class SettingsActivity : Activity() {
 
     private fun Page.restrictedHint() {
         if (notificationAccess() && EdgeService.enabled(this@SettingsActivity)) return
-        group(footer = "Bei Apps, die nicht aus dem Play Store kommen, sperrt Android Mitteilungszugriff und Bedienungshilfen zuerst. " +
-            "Öffne dann App-Info → ⋮ (oben rechts) → „Eingeschränkte Einstellungen zulassen“ und versuche es erneut.") {
-            nav("Ausgegraut? App-Info öffnen", 0xFFFF9500.toInt() to "info") {
+        group("Schalter gesperrt oder ausgegraut?",
+            "Android sperrt bei Apps, die nicht aus dem Play Store installiert wurden, den Mitteilungszugriff und die Bedienungshilfen. " +
+            "So hebst du die Sperre auf:\n" +
+            "1. Einmal versuchen, den Schalter einzuschalten (es kommt „Eingeschränkte Einstellung“ – mit OK schließen).\n" +
+            "2. Hier „App-Info öffnen“ tippen.\n" +
+            "3. Oben rechts auf ⋮ tippen → „Eingeschränkte Einstellungen zulassen“ → mit PIN/Fingerabdruck bestätigen.\n" +
+            "4. Zurückkommen und den Schalter erneut einschalten.") {
+            nav("Schritt 1: Mitteilungszugriff versuchen", 0xFFFF3B30.toInt() to "bell") { openListenerAccess() }
+            nav("Schritt 2+3: App-Info öffnen", 0xFFFF9500.toInt() to "info") {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
         }
+    }
+
+    /** Öffnet direkt den Schalter für Glas (statt der ganzen Liste). */
+    private fun openListenerAccess() {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(this, BadgeService::class.java).flattenToString()))
+        } catch (e: Exception) { sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
     }
 
     private fun Page.permissionGroup(header: String) = group(header) {
@@ -404,7 +419,7 @@ class SettingsActivity : Activity() {
     private fun Page.notificationsPage() {
         group(footer = "Oben links am Bildschirmrand nach unten ziehen öffnet die Mitteilungen. In anderen Apps braucht das die Glas-Bedienungshilfe.") {
             perm("Mitteilungszugriff", 0xFFFF3B30.toInt() to "bell", if (notificationAccess()) "Erlaubt" else "Nötig für das Mitteilungsfeld", notificationAccess()) {
-                sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+                openListenerAccess() }
             nav("Mitteilungsfeld öffnen", 0xFF007AFF.toInt() to "bell") {
                 startActivity(Intent(this@SettingsActivity, NotificationCenterActivity::class.java)) }
         }
@@ -507,7 +522,7 @@ class SettingsActivity : Activity() {
     private fun Page.privacyPage() {
         text("Glas fragt nur, was eine Funktion wirklich braucht. Alles bleibt auf deinem Handy – nur das Wetter wird mit ungefährem Standort bei Open-Meteo abgefragt.")
         group("Zugriff") {
-            perm("Mitteilungen", 0xFFFF3B30.toInt() to "bell", "Mitteilungsfeld, Zähler, Musik", notificationAccess()) { sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+            perm("Mitteilungen", 0xFFFF3B30.toInt() to "bell", "Mitteilungsfeld, Zähler, Musik", notificationAccess()) { openListenerAccess() }
             perm("Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Ränder, Sperren, Bildschirmfoto", EdgeService.enabled(this@SettingsActivity)) { sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
         }
         permissionGroup("Funktionen")

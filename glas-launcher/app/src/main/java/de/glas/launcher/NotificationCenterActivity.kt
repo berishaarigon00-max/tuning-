@@ -105,7 +105,7 @@ class NotificationCenterActivity : Activity() {
         if (svc == null) {
             listBox.addView(infoCard("Mitteilungen anzeigen",
                 "Erlaube Glas den Mitteilungszugriff, damit deine Mitteilungen hier erscheinen.", "Erlauben") {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", "setup")); finish()
             }, Ui.llp(-1, -2))
             return
         }

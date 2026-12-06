@@ -24,8 +24,10 @@ object Ui {
     const val RED = 0xFFFF3B30.toInt()
     const val BLUE = 0xFF0A84FF.toInt()
 
-    fun glass(radius: Float, tint: Int = GLASS, edge: Int = GLASS_EDGE): GradientDrawable =
-        GradientDrawable().apply { cornerRadius = radius; setColor(tint); setStroke(1.dp, edge) }
+    fun glass(radius: Float, tint: Int = GLASS, edge: Int = GLASS_EDGE): android.graphics.drawable.Drawable =
+        GlassDrawable(radius, tint, (edge ushr 24).coerceAtLeast(0x40))
+
+    fun glassCircle(tint: Int = GLASS): android.graphics.drawable.Drawable = GlassDrawable(-1f, tint, 0x80)
 
     fun round(radius: Float, color: Int): GradientDrawable =
         GradientDrawable().apply { cornerRadius = radius; setColor(color) }

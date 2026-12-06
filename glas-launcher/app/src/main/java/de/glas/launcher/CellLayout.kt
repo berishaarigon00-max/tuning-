@@ -75,7 +75,7 @@ class CellLayout(val l: LauncherActivity, val cols: Int, val rows: Int, val plac
     /** Symbol, dessen Mitte unter dem Finger liegt (für „Ordner erstellen“). */
     fun iconAtCenter(x: Float, y: Float): IconView? = views.values.firstOrNull { v ->
         val cx = v.left + v.iconLeft + v.iconSize / 2f; val cy = v.top + v.iconTop + v.iconSize / 2f
-        hypot(x - cx, y - cy) < v.iconSize * 0.32f
+        hypot(x - cx, y - cy) < v.iconSize * 0.5f
     }
 
     // ---------- leere Fläche: lang drücken = bearbeiten, tippen = fertig ----------

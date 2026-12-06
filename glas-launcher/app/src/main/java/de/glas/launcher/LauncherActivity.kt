@@ -280,12 +280,19 @@ class LauncherActivity : Activity() {
     private fun openControlCenter() = startActivity(Intent(this, ControlCenterActivity::class.java),
         ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle())
 
+    /** Eigenes Mitteilungsfeld; ohne Mitteilungszugriff die Samsung-Leiste. */
     @SuppressLint("WrongConstant")
     private fun expandNotifications() {
+        if (BadgeService.connected) {
+            startActivity(Intent(this, NotificationCenterActivity::class.java), ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle())
+            return
+        }
         try {
             val sb = getSystemService("statusbar")
             Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(sb)
-        } catch (e: Exception) { openControlCenter() }
+        } catch (e: Exception) {
+            startActivity(Intent(this, NotificationCenterActivity::class.java))
+        }
     }
 
     // ---------- Bearbeiten ----------

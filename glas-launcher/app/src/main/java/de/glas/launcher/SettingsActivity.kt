@@ -1,142 +1,615 @@
 package de.glas.launcher
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.role.RoleManager
+import android.bluetooth.BluetoothManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
+import android.widget.TextView
 import android.widget.Toast
 
-/** Einrichtung & Einstellungen: Standard-Launcher, alle Berechtigungen, Raster, Hintergrund. */
+/** Einstellungen im Stil gruppierter Listen: große Titel, farbige Symbole, Unterseiten mit Zurück-Navigation. */
 class SettingsActivity : Activity() {
-    private lateinit var list: LinearLayout
     private val prefs by lazy { getSharedPreferences("launcher", MODE_PRIVATE) }
+    private lateinit var stage: FrameLayout
+    private val stack = mutableListOf<PageEntry>()
+    private var topInset = 0
+    private var bottomInset = 0
+
+    // Farben: folgen dem hellen/dunklen Systemdesign
+    private val dark by lazy { (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES }
+    private val BG get() = if (dark) 0xFF000000.toInt() else 0xFFF2F2F7.toInt()
+    private val CELL get() = if (dark) 0xFF1C1C1E.toInt() else 0xFFFFFFFF.toInt()
+    private val SEP get() = if (dark) 0xFF38383A.toInt() else 0xFFC6C6C8.toInt()
+    private val TXT get() = if (dark) Color.WHITE else Color.BLACK
+    private val TXT2 get() = if (dark) 0xFF8E8E93.toInt() else 0xFF8A8A8E.toInt()
+    private val FIELD get() = if (dark) 0xFF1C1C1E.toInt() else 0xFFE3E3E8.toInt()
+    private val GREEN = 0xFF34C759.toInt()
+    private val BLUE get() = if (dark) 0xFF0A84FF.toInt() else 0xFF007AFF.toInt()
+
+    inner class PageEntry(val title: String, val root: Boolean, val build: Page.() -> Unit) {
+        lateinit var view: FrameLayout
+        var page: Page? = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
-        val scroll = ScrollView(this).apply { setBackgroundColor(0xFF000000.toInt()) }
-        list = Ui.vbox(this)
-        scroll.addView(list)
-        setContentView(scroll)
-        scroll.setOnApplyWindowInsetsListener { _, ins ->
+        window.insetsController?.setSystemBarsAppearance(
+            if (dark) 0 else android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
+        stage = FrameLayout(this).apply { setBackgroundColor(BG) }
+        setContentView(stage)
+        stage.setOnApplyWindowInsetsListener { _, ins ->
             val b = ins.getInsets(WindowInsets.Type.systemBars())
-            list.setPadding(0, b.top + 12.dp, 0, b.bottom + 30.dp); ins
+            if (b.top != topInset || b.bottom != bottomInset) { topInset = b.top; bottomInset = b.bottom; stack.forEach { rebuild(it) } }
+            ins
+        }
+        if (intent.getBooleanExtra("welcome", false)) push("Willkommen", root = true) { setupPage(welcome = true) }
+        else push("Einstellungen", root = true) { rootPage() }
+    }
+
+    override fun onResume() { super.onResume(); stack.lastOrNull()?.let { rebuild(it) } }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (stack.size > 1) pop() else super.onBackPressed() }
+
+    // ================= Navigation =================
+    private fun push(title: String, root: Boolean = false, build: Page.() -> Unit) {
+        hideKeyboard()
+        val e = PageEntry(title, root, build)
+        e.view = FrameLayout(this).apply { setBackgroundColor(BG); elevation = 8f.dp }
+        stack.lastOrNull()?.view?.animate()?.translationX(-stage.width * 0.3f)?.setDuration(320)?.start()
+        stage.addView(e.view, FrameLayout.LayoutParams(-1, -1))
+        rebuild(e)
+        if (stack.isNotEmpty()) {
+            e.view.translationX = resources.displayMetrics.widthPixels.toFloat()
+            e.view.animate().translationX(0f).setDuration(320).setInterpolator(android.view.animation.PathInterpolator(0.25f, 1f, 0.3f, 1f)).start()
+        }
+        stack += e
+    }
+
+    private fun pop() {
+        hideKeyboard()
+        val e = stack.removeAt(stack.size - 1)
+        e.view.animate().translationX(stage.width.toFloat()).setDuration(260).withEndAction { stage.removeView(e.view) }.start()
+        stack.lastOrNull()?.let { rebuild(it); it.view.animate().translationX(0f).setDuration(260).start() }
+    }
+
+    private fun rebuild(e: PageEntry) {
+        val oldScroll = e.page?.scroll?.scrollY ?: 0
+        e.view.removeAllViews()
+        val p = Page(e)
+        e.page = p
+        e.build.invoke(p)
+        p.scroll.post { p.scroll.scrollTo(0, oldScroll) }
+    }
+
+    private fun hideKeyboard() = currentFocus?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
+
+    // ================= Seitenbaukasten =================
+    inner class Page(val entry: PageEntry) {
+        val scroll = ScrollView(this@SettingsActivity).apply { isVerticalScrollBarEnabled = false; isFillViewport = true }
+        var body = Ui.vbox(this@SettingsActivity)
+        private val nav = FrameLayout(this@SettingsActivity)
+        private val navTitle = Ui.text(this@SettingsActivity, entry.title, 17f, TXT, 600).apply { alpha = 0f; maxLines = 1 }
+        private val navLine = View(this@SettingsActivity).apply { setBackgroundColor(SEP); alpha = 0f }
+        val large: TextView
+
+        init {
+            val navH = 44.dp
+            body.setPadding(0, topInset + navH, 0, bottomInset + 36.dp)
+            large = Ui.text(this@SettingsActivity, entry.title, 34f, TXT, 700)
+            body.addView(large, Ui.llp(-1, -2, l = 20.dp, t = 2.dp, b = 10.dp))
+            scroll.addView(body)
+            entry.view.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+            nav.setPadding(0, topInset, 0, 0)
+            nav.addView(navTitle, Ui.flp(-2, navH, Gravity.CENTER_HORIZONTAL).also { navTitle.gravity = Gravity.CENTER_VERTICAL })
+            nav.addView(navLine, Ui.flp(-1, 1, Gravity.BOTTOM))
+            if (!entry.root) {
+                val back = Ui.hbox(this@SettingsActivity).apply {
+                    setPadding(8.dp, 0, 12.dp, 0)
+                    addView(Chevron(this@SettingsActivity, BLUE, left = true), Ui.llp(13.dp, 22.dp))
+                    val prev = stack.getOrNull(stack.indexOf(entry) - 1)?.title ?: "Zurück"
+                    addView(Ui.text(this@SettingsActivity, prev, 17f, BLUE).apply { maxLines = 1 }, Ui.llp(-2, -2, l = 6.dp))
+                    setOnClickListener { pop() }
+                }
+                nav.addView(back, Ui.flp(-2, navH))
+            }
+            entry.view.addView(nav, FrameLayout.LayoutParams(-1, topInset + navH))
+            scroll.setOnScrollChangeListener { _, _, y, _, _ ->
+                val f = ((y - large.top - large.height / 2f) / 20.dp).coerceIn(0f, 1f)
+                navTitle.alpha = f; navLine.alpha = f
+                nav.setBackgroundColor(if (f > 0f) (BG and 0x00FFFFFF) or ((0xF0 * f).toInt() shl 24) else 0)
+            }
+        }
+
+        fun text(t: String, size: Float = 15f, color: Int = TXT2, center: Boolean = false) =
+            body.addView(Ui.text(this@SettingsActivity, t, size, color).apply { if (center) gravity = Gravity.CENTER; setLineSpacing(2f.dp, 1f) },
+                Ui.llp(-1, -2, l = 20.dp, r = 20.dp, b = 8.dp))
+
+        fun view(v: View, lp: LinearLayout.LayoutParams = Ui.llp(-1, -2, l = 16.dp, r = 16.dp)) = body.addView(v, lp)
+
+        /** Gruppierte Liste mit optionaler Überschrift und Fußnote. */
+        fun group(header: String? = null, footer: String? = null, rows: Group.() -> Unit) {
+            if (header != null) body.addView(Ui.text(this@SettingsActivity, header.uppercase(), 13f, TXT2),
+                Ui.llp(-1, -2, l = 36.dp, t = 18.dp, b = 7.dp))
+            val g = Group()
+            g.rows()
+            if (g.box.childCount == 0) return
+            body.addView(g.box, Ui.llp(-1, -2, l = 16.dp, r = 16.dp, t = if (header == null) 18.dp else 0))
+            if (footer != null) body.addView(Ui.text(this@SettingsActivity, footer, 13f, TXT2).apply { setLineSpacing(1.5f.dp, 1f) },
+                Ui.llp(-1, -2, l = 36.dp, r = 28.dp, t = 7.dp))
         }
     }
 
-    override fun onResume() { super.onResume(); build() }
+    inner class Group {
+        val box = Ui.vbox(this@SettingsActivity).apply {
+            background = Ui.round(12f.dp, CELL); clipToOutline = true
+        }
+        private var lastHasIcon = false
 
-    private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+        private fun sep(hasIcon: Boolean) {
+            if (box.childCount > 0) box.addView(View(this@SettingsActivity).apply { setBackgroundColor(SEP) },
+                Ui.llp(-1, 1, l = if (hasIcon || lastHasIcon) 60.dp else 16.dp))
+        }
 
-    private fun build() {
-        list.removeAllViews()
-        val welcome = intent.getBooleanExtra("welcome", false)
-        list.addView(Ui.text(this, if (welcome) "Willkommen bei Glas" else "Glas anpassen", 32f, weight = 700), Ui.llp(-1, -2, l = 20.dp, b = 6.dp))
-        list.addView(Ui.text(this, if (welcome) "Ein paar Schritte, dann ist alles bereit. Jeder Punkt lässt sich später hier ändern."
-            else "Einstellungen für deinen Home-Bildschirm.", 15f, Ui.TEXT2), Ui.llp(-1, -2, l = 20.dp, r = 20.dp, b = 10.dp))
+        private fun baseRow(title: String, icon: Pair<Int, String>?, sub: String? = null, titleColor: Int = TXT): LinearLayout {
+            sep(icon != null); lastHasIcon = icon != null
+            val r = Ui.hbox(this@SettingsActivity).apply {
+                setPadding(16.dp, 0, 14.dp, 0); minimumHeight = if (sub != null) 60.dp else 46.dp
+                background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(if (dark) 0x33FFFFFF else 0x22000000), null,
+                    android.graphics.drawable.ColorDrawable(Color.WHITE))
+            }
+            if (icon != null) r.addView(SquircleIcon(this@SettingsActivity, icon.first, icon.second), Ui.llp(30.dp, 30.dp, r = 14.dp))
+            val t = Ui.vbox(this@SettingsActivity).apply { setPadding(0, 10.dp, 0, 10.dp) }
+            t.addView(Ui.text(this@SettingsActivity, title, 17f, titleColor))
+            if (sub != null) t.addView(Ui.text(this@SettingsActivity, sub, 13f, TXT2).apply { setLineSpacing(1f.dp, 1f) }, Ui.llp(-2, -2, t = 2.dp))
+            r.addView(t, Ui.llp(0, -2, 1f))
+            box.addView(r, Ui.llp(-1, -2))
+            return r
+        }
 
-        section("Einrichten")
-        val g1 = group()
-        val isHome = isDefaultHome()
-        row(g1, "Als Standard-Launcher festlegen", if (isHome) "Erledigt – Home-Taste öffnet Glas" else "Damit die Home-Taste zu Glas führt", isHome) { requestHome() }
-        val nl = notificationAccess()
-        row(g1, "Benachrichtigungszugriff", "Rote Zähler an Apps + Musiksteuerung", nl) {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        row(g1, "Systemeinstellungen ändern", "Helligkeit & Rotationssperre im Kontrollzentrum", Settings.System.canWrite(this)) {
+        /** Zeile mit Wert und Pfeil (öffnet Unterseite oder Systemeinstellung). */
+        fun nav(title: String, icon: Pair<Int, String>? = null, value: String? = null, sub: String? = null,
+                badge: Int = 0, chevron: Boolean = true, click: (() -> Unit)?) {
+            val r = baseRow(title, icon, sub)
+            if (badge > 0) r.addView(Ui.text(this@SettingsActivity, "$badge", 14f, Color.WHITE, 600).apply {
+                gravity = Gravity.CENTER; minWidth = 24.dp; setPadding(7.dp, 0, 7.dp, 0)
+                background = Ui.round(12f.dp, 0xFFFF3B30.toInt())
+            }, Ui.llp(-2, 24.dp, r = 8.dp))
+            if (value != null) r.addView(Ui.text(this@SettingsActivity, value, 17f, TXT2).apply { maxLines = 1 }, Ui.llp(-2, -2, r = 8.dp))
+            if (click != null && chevron) r.addView(Chevron(this@SettingsActivity, if (dark) 0xFF5A5A5E.toInt() else 0xFFC4C4C7.toInt()), Ui.llp(9.dp, 15.dp))
+            if (click != null) r.setOnClickListener { click() } else r.isClickable = false
+        }
+
+        /** Berechtigung: grüner Haken oder blaue "Erlauben"-Schaltfläche. */
+        fun perm(title: String, icon: Pair<Int, String>?, sub: String, ok: Boolean, click: () -> Unit) {
+            val r = baseRow(title, icon, sub)
+            if (ok) r.addView(Ui.text(this@SettingsActivity, "✓", 19f, GREEN, 700))
+            else r.addView(Ui.text(this@SettingsActivity, "Erlauben", 14f, Color.WHITE, 600).apply {
+                setPadding(12.dp, 6.dp, 12.dp, 6.dp); background = Ui.round(999f, BLUE) })
+            r.setOnClickListener { click() }
+        }
+
+        fun toggle(title: String, icon: Pair<Int, String>? = null, key: String, def: Boolean, sub: String? = null, changed: ((Boolean) -> Unit)? = null) {
+            val r = baseRow(title, icon, sub)
+            val sw = Switch(this@SettingsActivity).apply {
+                isChecked = prefs.getBoolean(key, def)
+                thumbTintList = ColorStateList.valueOf(Color.WHITE)
+                trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(GREEN, if (dark) 0xFF39393D.toInt() else 0xFFE9E9EA.toInt()))
+                trackTintMode = android.graphics.PorterDuff.Mode.SRC
+                setOnCheckedChangeListener { _, v -> prefs.edit().putBoolean(key, v).apply(); changed?.invoke(v) }
+            }
+            r.addView(sw)
+            r.setOnClickListener { sw.toggle() }
+        }
+
+        fun action(title: String, color: Int = BLUE, center: Boolean = false, click: () -> Unit) {
+            val r = baseRow(title, null, titleColor = color)
+            if (center) (r.getChildAt(0) as LinearLayout).gravity = Gravity.CENTER_HORIZONTAL
+            r.setOnClickListener { click() }
+        }
+
+        fun custom(v: View) { sep(false); lastHasIcon = false; box.addView(v, Ui.llp(-1, -2)) }
+    }
+
+    // ================= Seiten =================
+    private fun Page.rootPage() {
+        // Suchfeld
+        val search = EditText(this@SettingsActivity).apply {
+            hint = "Suchen"; setHintTextColor(TXT2); setTextColor(TXT); textSize = 17f; isSingleLine = true
+            background = Ui.round(11f.dp, FIELD); setPadding(36.dp, 8.dp, 12.dp, 8.dp)
+            setCompoundDrawablesRelative(null, null, null, null)
+        }
+        val searchBox = FrameLayout(this@SettingsActivity)
+        searchBox.addView(search, Ui.flp(-1, 38.dp))
+        searchBox.addView(GlyphView(this@SettingsActivity, "search", TXT2), Ui.flp(17.dp, 17.dp, Gravity.CENTER_VERTICAL, l = 11.dp))
+        view(searchBox, Ui.llp(-1, -2, l = 16.dp, r = 16.dp, b = 4.dp))
+        val results = Ui.vbox(this@SettingsActivity)
+        val normal = Ui.vbox(this@SettingsActivity)
+        body.addView(results, Ui.llp(-1, -2))
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val q = s.toString().trim().lowercase()
+                results.removeAllViews()
+                normal.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+                if (q.isEmpty()) return
+                val hits = searchIndex().filter { it.first.lowercase().contains(q) || it.second.lowercase().contains(q) }
+                val g = Group()
+                if (hits.isEmpty()) {
+                    results.addView(Ui.text(this@SettingsActivity, "Keine Ergebnisse für „$s“", 17f, TXT2).apply { gravity = Gravity.CENTER },
+                        Ui.llp(-1, -2, t = 40.dp)); return
+                }
+                hits.forEach { (t, where, go) -> g.nav(t, sub = where) { go() } }
+                results.addView(g.box, Ui.llp(-1, -2, l = 16.dp, r = 16.dp, t = 14.dp))
+            }
+        })
+
+        // Alles Übrige kommt in "normal", damit die Suche es ausblenden kann
+        body.addView(normal, Ui.llp(-1, -2))
+        body = normal
+
+        // Kopf-Karte
+        group {
+            val r = Ui.hbox(this@SettingsActivity).apply {
+                setPadding(16.dp, 12.dp, 14.dp, 12.dp)
+                setOnClickListener { push("Info") { aboutPage() } }
+            }
+            r.addView(android.widget.ImageView(this@SettingsActivity).apply {
+                setImageBitmap(IconFactory.render(packageManager.getApplicationIcon(packageName), 120))
+            }, Ui.llp(60.dp, 60.dp))
+            val t = Ui.vbox(this@SettingsActivity)
+            t.addView(Ui.text(this@SettingsActivity, "Glas", 22f, TXT, 500))
+            t.addView(Ui.text(this@SettingsActivity, "Launcher, Mitteilungen & Kontrollzentrum", 13f, TXT2), Ui.llp(-2, -2, t = 3.dp))
+            r.addView(t, Ui.llp(0, -2, 1f, l = 14.dp))
+            r.addView(Chevron(this@SettingsActivity, if (dark) 0xFF5A5A5E.toInt() else 0xFFC4C4C7.toInt()), Ui.llp(9.dp, 15.dp))
+            custom(r)
+        }
+        val missing = missingSetup()
+        if (missing > 0) group {
+            nav("Einrichtung abschließen", badge = missing) { push("Einrichtung") { setupPage(false) } }
+        }
+
+        group {
+            nav("Flugmodus", 0xFFFF9500.toInt() to "plane", if (Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1) "An" else "Aus") {
+                sys(Settings.ACTION_AIRPLANE_MODE_SETTINGS) }
+            nav("WLAN", 0xFF007AFF.toInt() to "wifi", if (getSystemService(WifiManager::class.java).isWifiEnabled) "An" else "Aus") { sys(Settings.ACTION_WIFI_SETTINGS) }
+            nav("Bluetooth", 0xFF007AFF.toInt() to "bluetooth", if (btOn()) "An" else "Aus") { sys(Settings.ACTION_BLUETOOTH_SETTINGS) }
+            nav("Mobilfunk", 0xFF34C759.toInt() to "antenna") { sys(Settings.ACTION_NETWORK_OPERATOR_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) }
+            nav("Persönlicher Hotspot", 0xFF34C759.toInt() to "hotspot") { sys("android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS) }
+        }
+        group {
+            nav("Mitteilungen", 0xFFFF3B30.toInt() to "bell") { push("Mitteilungen") { notificationsPage() } }
+            nav("Töne & Haptik", 0xFFFF2D55.toInt() to "speaker") { sys(Settings.ACTION_SOUND_SETTINGS) }
+            nav("Fokus", 0xFF5856D6.toInt() to "moon", if (dndOn()) "An" else null) { sys(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, Settings.ACTION_SOUND_SETTINGS) }
+            nav("Bildschirmzeit", 0xFF5856D6.toInt() to "timer") { pkgOrSys("com.samsung.android.forest", "com.google.android.apps.wellbeing") }
+        }
+        group {
+            nav("Allgemein", 0xFF8E8E93.toInt() to "gear") { push("Allgemein") { generalPage() } }
+            nav("Kontrollzentrum", 0xFF8E8E93.toInt() to "grid") { push("Kontrollzentrum") { controlCenterPage() } }
+            nav("Anzeige & Helligkeit", 0xFF007AFF.toInt() to "sun") { sys(Settings.ACTION_DISPLAY_SETTINGS) }
+            nav("Home-Bildschirm & App-Mediathek", 0xFF5856D6.toInt() to "grid") { push("Home-Bildschirm") { homePage() } }
+            nav("Bedienungshilfen", 0xFF007AFF.toInt() to "person") { push("Bedienungshilfen") { accessibilityPage() } }
+            nav("Hintergrundbild", 0xFF32ADE6.toInt() to "photo") { wallpaper() }
+            nav("Suche", 0xFF8E8E93.toInt() to "search") { startActivity(Intent(this@SettingsActivity, SpotlightActivity::class.java)) }
+        }
+        group {
+            nav("Akku", 0xFF34C759.toInt() to "battery", batteryPct()) { sys(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS) }
+            nav("Datenschutz & Sicherheit", 0xFF007AFF.toInt() to "lockclosed") { push("Datenschutz") { privacyPage() } }
+        }
+        group {
+            nav("Apps", 0xFF5856D6.toInt() to "grid") { sys(Settings.ACTION_APPLICATION_SETTINGS) }
+            nav("Alle Systemeinstellungen", 0xFF636366.toInt() to "gear") { sys(Settings.ACTION_SETTINGS) }
+        }
+        text("Glas ist ein eigenständiger Launcher und nicht mit Apple verbunden.", 12f, TXT2, center = true)
+    }
+
+    private fun searchIndex(): List<Triple<String, String, () -> Unit>> = listOf(
+        Triple("Standard-Launcher", "Allgemein", { requestHome() }),
+        Triple("Mitteilungszugriff", "Mitteilungen", { sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }),
+        Triple("Zähler an App-Symbolen", "Mitteilungen", { push("Mitteilungen") { notificationsPage() } }),
+        Triple("Steuerelemente anpassen", "Kontrollzentrum", { push("Kontrollzentrum") { controlCenterPage() } }),
+        Triple("Raster / Symbolgröße", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
+        Triple("Neue Apps hinzufügen", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
+        Triple("Anordnung zurücksetzen", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
+        Triple("Glas-Bedienungshilfe", "Bedienungshilfen", { push("Bedienungshilfen") { accessibilityPage() } }),
+        Triple("Wischgesten", "Bedienungshilfen", { push("Bedienungshilfen") { accessibilityPage() } }),
+        Triple("Kalender, Standort, Kontakte", "Datenschutz", { push("Datenschutz") { privacyPage() } }),
+        Triple("Hintergrundbild", "Einstellungen", { wallpaper() }),
+        Triple("WLAN", "System", { sys(Settings.ACTION_WIFI_SETTINGS) }),
+        Triple("Bluetooth", "System", { sys(Settings.ACTION_BLUETOOTH_SETTINGS) }),
+        Triple("Anzeige & Helligkeit", "System", { sys(Settings.ACTION_DISPLAY_SETTINGS) }),
+        Triple("Töne & Haptik", "System", { sys(Settings.ACTION_SOUND_SETTINGS) }),
+        Triple("Akku", "System", { sys(Intent.ACTION_POWER_USAGE_SUMMARY) }),
+        Triple("Apps", "System", { sys(Settings.ACTION_APPLICATION_SETTINGS) }),
+        Triple("Info / Version", "Allgemein", { push("Info") { aboutPage() } }),
+    )
+
+    private fun Page.setupPage(welcome: Boolean) {
+        if (welcome) text("Ein paar Schritte, dann ist alles bereit. Jeder Punkt lässt sich später in den Einstellungen ändern.", 16f)
+        group("Wichtig", "Ohne Standard-Launcher öffnet die Home-Taste weiter den Samsung-Startbildschirm.") {
+            perm("Als Standard-Launcher", 0xFF007AFF.toInt() to "grid", "Home-Taste öffnet Glas", isDefaultHome()) { requestHome() }
+            perm("Mitteilungszugriff", 0xFFFF3B30.toInt() to "bell", "Mitteilungsfeld, Zähler, Musik", notificationAccess()) {
+                sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+            perm("Glas-Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Mitteilungen & Kontrollzentrum in jeder App", EdgeService.enabled(this@SettingsActivity)) {
+                sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        }
+        restrictedHint()
+        permissionGroup("Kontrollzentrum & Heute")
+        if (welcome) {
+            val done = Ui.text(this@SettingsActivity, "Los geht's", 17f, Color.WHITE, 600).apply {
+                gravity = Gravity.CENTER; background = Ui.round(14f.dp, BLUE); setOnClickListener { finish() } }
+            view(done, Ui.llp(-1, 52.dp, l = 20.dp, r = 20.dp, t = 26.dp))
+        }
+    }
+
+    private fun Page.restrictedHint() {
+        if (notificationAccess() && EdgeService.enabled(this@SettingsActivity)) return
+        group(footer = "Bei Apps, die nicht aus dem Play Store kommen, sperrt Android Mitteilungszugriff und Bedienungshilfen zuerst. " +
+            "Öffne dann App-Info → ⋮ (oben rechts) → „Eingeschränkte Einstellungen zulassen“ und versuche es erneut.") {
+            nav("Ausgegraut? App-Info öffnen", 0xFFFF9500.toInt() to "info") {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+        }
+    }
+
+    private fun Page.permissionGroup(header: String) = group(header) {
+        perm("Systemeinstellungen ändern", 0xFF8E8E93.toInt() to "sun", "Helligkeit & Ausrichtungssperre", Settings.System.canWrite(this@SettingsActivity)) {
             startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))) }
-        row(g1, "„Nicht stören“ steuern", "Fokus-Taste im Kontrollzentrum",
-            getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
-        row(g1, "Kalender", "Termine in der Heute-Ansicht", has(Manifest.permission.READ_CALENDAR)) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 1) }
-        row(g1, "Standort (ungefähr)", "Wetter in der Heute-Ansicht", has(Manifest.permission.ACCESS_COARSE_LOCATION)) {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2) }
-        row(g1, "Kontakte", "Kontakte in der Suche finden", has(Manifest.permission.READ_CONTACTS)) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 3) }
-        row(g1, "Bluetooth-Status", "Bluetooth-Taste im Kontrollzentrum", has(Manifest.permission.BLUETOOTH_CONNECT)) {
+        perm("„Nicht stören“", 0xFF5856D6.toInt() to "moon", "Fokus & Stumm im Kontrollzentrum",
+            getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) { sys(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) }
+        perm("Bluetooth-Status", 0xFF007AFF.toInt() to "bluetooth", "Bluetooth-Taste zeigt An/Aus", has(Manifest.permission.BLUETOOTH_CONNECT)) {
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 4) }
+        perm("Kalender", 0xFFFF3B30.toInt() to "calendar", "Termine in der Heute-Ansicht", has(Manifest.permission.READ_CALENDAR)) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 1) }
+        perm("Standort (ungefähr)", 0xFF007AFF.toInt() to "location", "Wetter in der Heute-Ansicht", has(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2) }
+        perm("Kontakte", 0xFF8E8E93.toInt() to "person", "Kontakte in der Suche", has(Manifest.permission.READ_CONTACTS)) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 3) }
+    }
 
-        section("Home-Bildschirm")
-        val g2 = group()
+    private fun Page.notificationsPage() {
+        group(footer = "Oben links am Bildschirmrand nach unten ziehen öffnet die Mitteilungen. In anderen Apps braucht das die Glas-Bedienungshilfe.") {
+            perm("Mitteilungszugriff", 0xFFFF3B30.toInt() to "bell", if (notificationAccess()) "Erlaubt" else "Nötig für das Mitteilungsfeld", notificationAccess()) {
+                sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+            nav("Mitteilungsfeld öffnen", 0xFF007AFF.toInt() to "bell") {
+                startActivity(Intent(this@SettingsActivity, NotificationCenterActivity::class.java)) }
+        }
+        group("Kennzeichen") {
+            toggle("Zähler an App-Symbolen", key = "badges", def = true)
+        }
+        restrictedHint()
+        group("System", "Welche App überhaupt Mitteilungen senden darf, legt Android fest.") {
+            nav("Mitteilungen pro App") { sys("android.settings.ALL_APPS_NOTIFICATION_SETTINGS", Settings.ACTION_APPLICATION_SETTINGS) }
+            nav("Nicht stören / Fokus") { sys(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, Settings.ACTION_SOUND_SETTINGS) }
+        }
+    }
+
+    private fun Page.controlCenterPage() {
+        val ids = Controls.selected(this@SettingsActivity)
+        text("Tippe auf ⊖, um ein Steuerelement zu entfernen, oder auf ⊕, um es hinzuzufügen. Im Kontrollzentrum geht das auch über „+“ oben links.")
+        group(footer = "Oben rechts am Bildschirmrand nach unten ziehen öffnet das Kontrollzentrum.") {
+            toggle("Zugriff in Apps", key = "edge_strips", def = true, sub = if (EdgeService.enabled(this@SettingsActivity)) null else "Glas-Bedienungshilfe ist aus")
+        }
+        group("Enthaltene Steuerelemente") {
+            ids.forEachIndexed { i, id ->
+                val c = Controls.byId(id) ?: return@forEachIndexed
+                custom(controlRow(c, minus = true, up = i > 0) { action ->
+                    if (action == "up") { ids.removeAt(i); ids.add(i - 1, id) } else ids.remove(id)
+                    Controls.save(this@SettingsActivity, ids); rebuild(entry)
+                })
+            }
+        }
+        group("Weitere Steuerelemente") {
+            Controls.ALL.filter { it.id !in ids }.forEach { c ->
+                custom(controlRow(c, minus = false, up = false) { ids += c.id; Controls.save(this@SettingsActivity, ids); rebuild(entry) })
+            }
+        }
+        group { action("Standard wiederherstellen", center = true) {
+            Controls.save(this@SettingsActivity, Controls.DEFAULT); rebuild(entry) } }
+    }
+
+    private fun controlRow(c: Control, minus: Boolean, up: Boolean, act: (String) -> Unit): View {
+        val r = Ui.hbox(this).apply { setPadding(14.dp, 0, 14.dp, 0); minimumHeight = 46.dp }
+        r.addView(TextView(this).apply {
+            text = if (minus) "–" else "+"; gravity = Gravity.CENTER; setTextColor(Color.WHITE); textSize = 17f; typeface = Typeface.DEFAULT_BOLD
+            background = Ui.round(11f.dp, if (minus) 0xFFFF3B30.toInt() else GREEN)
+            setOnClickListener { act("toggle") }
+        }, Ui.llp(22.dp, 22.dp, r = 12.dp))
+        r.addView(SquircleIcon(this, if (c.onColor != 0 && c.onColor != Color.WHITE) c.onColor else 0xFF8E8E93.toInt(), c.glyph), Ui.llp(30.dp, 30.dp, r = 12.dp))
+        r.addView(Ui.text(this, c.name, 17f, TXT), Ui.llp(0, -2, 1f))
+        if (up) r.addView(Ui.text(this, "↑", 19f, TXT2).apply { setPadding(12.dp, 6.dp, 4.dp, 6.dp); setOnClickListener { act("up") } })
+        return r
+    }
+
+    private fun Page.homePage() {
         val cols = prefs.getInt("cols", 4)
-        row(g2, "Raster", if (cols == 4) "4 × 6 (größere Symbole)" else "5 × 6 (mehr Apps)", null) {
-            prefs.edit().putInt("cols", if (cols == 4) 5 else 4).apply(); build() }
-        switch(g2, "Zähler an App-Symbolen", "badges", true)
-        switch(g2, "Neue Apps auf den Home-Bildschirm", "new_apps_home", true)
-        row(g2, "Hintergrundbild ändern", null, null) {
-            try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Hintergrund")) }
-            catch (e: Exception) { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
-        row(g2, "Anordnung zurücksetzen", "Alle Seiten neu aufbauen", null) {
-            android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        text("Symbolraster", 13f)
+        view(segmented(listOf("4 × 6  Groß", "5 × 6  Mehr Apps"), if (cols == 4) 0 else 1) { i ->
+            prefs.edit().putInt("cols", if (i == 0) 4 else 5).apply(); rebuild(entry)
+        }, Ui.llp(-1, 36.dp, l = 16.dp, r = 16.dp))
+        group("Neu geladene Apps", "Neue Apps landen sonst nur in der App-Mediathek (ganz nach links wischen).") {
+            toggle("Zum Home-Bildschirm hinzufügen", key = "new_apps_home", def = true)
+        }
+        group("Mitteilungskennzeichen") {
+            toggle("Zähler an App-Symbolen", key = "badges", def = true)
+        }
+        group("Bearbeiten", "Lange auf eine freie Stelle drücken, um Symbole zu verschieben. Ein Symbol auf ein anderes ziehen und kurz halten erstellt einen Ordner.") {
+            nav("Hintergrundbild ändern") { wallpaper() }
+        }
+        group { action("Home-Bildschirm zurücksetzen", 0xFFFF3B30.toInt()) {
+            AlertDialog.Builder(this@SettingsActivity, if (dark) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
                 .setTitle("Home-Bildschirm zurücksetzen?").setMessage("Ordner und deine Anordnung gehen verloren.")
                 .setPositiveButton("Zurücksetzen") { _, _ ->
                     prefs.edit().remove("layout").apply()
-                    Toast.makeText(this, "Wird beim nächsten Öffnen neu aufgebaut.", Toast.LENGTH_SHORT).show()
-                    finishAffinity(); startActivity(Intent(this, LauncherActivity::class.java)) }
+                    Toast.makeText(this@SettingsActivity, "Wird neu aufgebaut.", Toast.LENGTH_SHORT).show()
+                    finishAffinity(); startActivity(Intent(this@SettingsActivity, LauncherActivity::class.java)) }
                 .setNegativeButton("Abbrechen", null).show()
-        }
-
-        section("Bedienung")
-        val g3 = group()
-        listOf(
-            "Nach unten wischen (Mitte)" to "Suche",
-            "Oben rechts nach unten wischen" to "Kontrollzentrum",
-            "Oben links nach unten wischen" to "Mitteilungen",
-            "Nach rechts wischen" to "Heute-Ansicht mit Widgets",
-            "Ganz nach links wischen" to "App-Mediathek",
-            "Symbol lang drücken" to "Schnellaktionen / Bearbeiten",
-            "Symbol auf Symbol ziehen" to "Ordner erstellen",
-        ).forEach { (a, b) -> row(g3, a, b, null, chevron = false) {} }
-
-        if (welcome) {
-            val done = Ui.text(this, "Los geht's", 17f, weight = 600).apply {
-                gravity = Gravity.CENTER; background = Ui.round(14f.dp, Ui.BLUE); setOnClickListener { finish() } }
-            list.addView(done, Ui.llp(-1, 52.dp, l = 20.dp, r = 20.dp, t = 24.dp))
-        }
-        list.addView(Ui.text(this, "Glas 1.0 · eigenständiger Launcher, nicht mit Apple verbunden", 12f, 0x66FFFFFF).apply {
-            gravity = Gravity.CENTER }, Ui.llp(-1, -2, t = 24.dp))
+        } }
     }
 
-    private fun section(t: String) = list.addView(Ui.text(this, t.uppercase(), 13f, Ui.TEXT2, 500), Ui.llp(-1, -2, l = 34.dp, t = 22.dp, b = 6.dp))
-
-    private fun group() = Ui.vbox(this).apply { background = Ui.round(14f.dp, 0xFF1C1C1E.toInt()) }
-        .also { list.addView(it, Ui.llp(-1, -2, l = 16.dp, r = 16.dp)) }
-
-    private fun row(g: LinearLayout, title: String, sub: String?, ok: Boolean?, chevron: Boolean = true, click: () -> Unit) {
-        if (g.childCount > 0) g.addView(View(this).apply { setBackgroundColor(0xFF38383A.toInt()) }, Ui.llp(-1, 1, l = 16.dp))
-        val r = Ui.hbox(this).apply { setPadding(16.dp, 12.dp, 14.dp, 12.dp); minimumHeight = 50.dp; setOnClickListener { click() } }
-        val t = Ui.vbox(this)
-        t.addView(Ui.text(this, title, 16.5f))
-        if (sub != null) t.addView(Ui.text(this, sub, 13f, Ui.TEXT2), Ui.llp(-2, -2, t = 3.dp))
-        r.addView(t, Ui.llp(0, -2, 1f))
-        when (ok) {
-            true -> r.addView(Ui.text(this, "✓", 18f, 0xFF30D158.toInt(), 700))
-            false -> r.addView(Ui.text(this, "Erlauben", 15f, Ui.BLUE, 600))
-            null -> if (chevron) r.addView(GlyphView(this, "chev", 0xFF8E8E93.toInt()), Ui.llp(16.dp, 16.dp))
+    private fun Page.accessibilityPage() {
+        val on = EdgeService.enabled(this@SettingsActivity)
+        group(footer = "Die Glas-Bedienungshilfe legt zwei unsichtbare Streifen an den oberen Rand: links für Mitteilungen, rechts für das Kontrollzentrum. " +
+            "Die Mitte bleibt für die Samsung-Leiste frei. Glas liest dabei keine Bildschirminhalte.") {
+            perm("Glas-Bedienungshilfe", 0xFF007AFF.toInt() to "person", if (on) "Eingeschaltet" else "Bedienungshilfen → Installierte Apps → Glas", on) {
+                sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            toggle("Ränder oben aktiv", key = "edge_strips", def = true)
         }
-        g.addView(r)
+        restrictedHint()
+        group("Gesten") {
+            listOf(
+                "Oben links nach unten" to "Mitteilungen",
+                "Oben rechts nach unten" to "Kontrollzentrum",
+                "Mitte nach unten" to "Suche",
+                "Nach rechts wischen" to "Heute-Ansicht",
+                "Ganz nach links" to "App-Mediathek",
+                "Symbol lang drücken" to "Schnellaktionen",
+                "Symbol auf Symbol halten" to "Ordner",
+            ).forEach { (a, b) -> nav(a, value = b, click = null) }
+        }
+        group("System") { nav("Android-Bedienungshilfen") { sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) } }
     }
 
-    private fun switch(g: LinearLayout, title: String, key: String, def: Boolean) {
-        if (g.childCount > 0) g.addView(View(this).apply { setBackgroundColor(0xFF38383A.toInt()) }, Ui.llp(-1, 1, l = 16.dp))
-        val r = Ui.hbox(this).apply { setPadding(16.dp, 6.dp, 14.dp, 6.dp); minimumHeight = 50.dp }
-        r.addView(Ui.text(this, title, 16.5f), Ui.llp(0, -2, 1f))
-        r.addView(Switch(this).apply { isChecked = prefs.getBoolean(key, def)
-            setOnCheckedChangeListener { _, v -> prefs.edit().putBoolean(key, v).apply() } })
-        g.addView(r)
+    private fun Page.privacyPage() {
+        text("Glas fragt nur, was eine Funktion wirklich braucht. Alles bleibt auf deinem Handy – nur das Wetter wird mit ungefährem Standort bei Open-Meteo abgefragt.")
+        group("Zugriff") {
+            perm("Mitteilungen", 0xFFFF3B30.toInt() to "bell", "Mitteilungsfeld, Zähler, Musik", notificationAccess()) { sys(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+            perm("Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Ränder, Sperren, Bildschirmfoto", EdgeService.enabled(this@SettingsActivity)) { sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        }
+        permissionGroup("Funktionen")
+        restrictedHint()
+        group { nav("App-Berechtigungen in Android") {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } }
     }
+
+    private fun Page.generalPage() {
+        group {
+            nav("Info", value = null) { push("Info") { aboutPage() } }
+        }
+        group(footer = "Der Standard-Launcher bestimmt, was die Home-Taste öffnet.") {
+            perm("Standard-Launcher", null, if (isDefaultHome()) "Glas" else "Ein anderer Launcher", isDefaultHome()) { requestHome() }
+            nav("Einrichtung") { push("Einrichtung") { setupPage(false) } }
+        }
+        group {
+            nav("Datum & Uhrzeit") { sys(Settings.ACTION_DATE_SETTINGS) }
+            nav("Tastatur") { sys(Settings.ACTION_INPUT_METHOD_SETTINGS) }
+            nav("Sprache & Region") { sys(Settings.ACTION_LOCALE_SETTINGS) }
+            nav("Speicher") { sys(Settings.ACTION_INTERNAL_STORAGE_SETTINGS) }
+        }
+        group { nav("Softwareupdate") { sys("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS) } }
+    }
+
+    private fun Page.aboutPage() {
+        val v = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "?" }
+        group {
+            nav("Name", value = "Glas", click = null)
+            nav("Version", value = v, click = null)
+            nav("Gerät", value = Build.MODEL, click = null)
+            nav("Android", value = Build.VERSION.RELEASE, click = null)
+            nav("Apps", value = Apps.list.size.toString(), click = null)
+            nav("Steuerelemente", value = Controls.selected(this@SettingsActivity).size.toString(), click = null)
+        }
+        group { nav("Geräteinfo von Android") { sys(Settings.ACTION_DEVICE_INFO_SETTINGS) } }
+        text("Glas ist ein eigenständiges Projekt und steht in keiner Verbindung zu Apple. Symbole und Namen sind eigene Entwürfe.", 13f)
+    }
+
+    // ================= Bausteine =================
+    private fun segmented(items: List<String>, sel: Int, pick: (Int) -> Unit): View {
+        val box = Ui.hbox(this).apply { background = Ui.round(9f.dp, FIELD); setPadding(2.dp, 2.dp, 2.dp, 2.dp) }
+        items.forEachIndexed { i, t ->
+            box.addView(Ui.text(this, t, 13f, TXT, if (i == sel) 600 else 400).apply {
+                gravity = Gravity.CENTER
+                if (i == sel) { background = Ui.round(7f.dp, if (dark) 0xFF636366.toInt() else Color.WHITE); elevation = 1f.dp }
+                setOnClickListener { if (i != sel) pick(i) }
+            }, Ui.llp(0, -1, 1f))
+        }
+        return box
+    }
+
+    @SuppressLint("ViewConstructor")
+    private class SquircleIcon(ctx: Context, val color: Int, val glyph: String) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        override fun onDraw(c: Canvas) {
+            val s = width.toFloat()
+            c.drawPath(IconFactory.squircle(s), p)
+            val g = s * 0.62f
+            c.save(); c.translate((s - g) / 2, (s - g) / 2); Glyphs.draw(glyph, c, g, Color.WHITE); c.restore()
+        }
+    }
+
+    @SuppressLint("ViewConstructor")
+    private class Chevron(ctx: Context, val color: Int, val left: Boolean = false) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color; style = Paint.Style.STROKE; strokeWidth = 2.6f.dp; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        }
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat(); val i = p.strokeWidth
+            val path = android.graphics.Path()
+            if (left) { path.moveTo(w - i, i); path.lineTo(i, h / 2); path.lineTo(w - i, h - i) }
+            else { path.moveTo(i, i); path.lineTo(w - i, h / 2); path.lineTo(i, h - i) }
+            c.drawPath(path, p)
+        }
+    }
+
+    // ================= Hilfen =================
+    private fun sys(vararg actions: String) {
+        for (a in actions) try { startActivity(Intent(a)); return } catch (_: Exception) {}
+        Toast.makeText(this, "Auf diesem Gerät nicht verfügbar", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun pkgOrSys(vararg pkgs: String) {
+        val i = pkgs.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
+        if (i != null) startActivity(i) else sys(Settings.ACTION_SETTINGS)
+    }
+
+    private fun wallpaper() {
+        try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Hintergrundbild")) }
+        catch (e: Exception) { sys(Settings.ACTION_DISPLAY_SETTINGS) }
+    }
+
+    private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+    private fun btOn() = try { getSystemService(BluetoothManager::class.java).adapter?.isEnabled == true } catch (e: SecurityException) { false }
+    private fun dndOn() = getSystemService(NotificationManager::class.java).currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
+    private fun batteryPct(): String {
+        val bm = getSystemService(android.os.BatteryManager::class.java)
+        return "${bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)} %"
+    }
+
+    private fun missingSetup(): Int = listOf(isDefaultHome(), notificationAccess(), EdgeService.enabled(this)).count { !it }
 
     private fun isDefaultHome(): Boolean {
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -148,7 +621,7 @@ class SettingsActivity : Activity() {
         if (rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
             try { startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 9); return } catch (_: Exception) {}
         }
-        startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        sys(Settings.ACTION_HOME_SETTINGS)
     }
 
     private fun notificationAccess(): Boolean {

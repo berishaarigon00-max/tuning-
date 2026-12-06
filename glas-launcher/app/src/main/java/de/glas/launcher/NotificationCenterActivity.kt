@@ -1,0 +1,365 @@
+package de.glas.launcher
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.ActivityOptions
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.media.MediaMetadata
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Bundle
+import android.provider.Settings
+import android.service.notification.StatusBarNotification
+import android.text.format.DateUtils
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.VelocityTracker
+import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextClock
+import android.widget.Toast
+import kotlin.math.abs
+
+/** Mitteilungsfeld: große Uhr, Musik, Mitteilungen pro App gestapelt, wischen zum Entfernen, direkt antworten. */
+class NotificationCenterActivity : Activity() {
+    private lateinit var scroll: ScrollView
+    private lateinit var col: LinearLayout
+    private lateinit var listBox: LinearLayout
+    private val expanded = HashSet<String>()
+    private val iconCache = HashMap<String, Bitmap?>()
+    private val listener: () -> Unit = { if (!replying) render() }
+    private var replying = false
+    private var downY = 0f
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Glass.blurWindow(this, 0.35f)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        scroll = object : ScrollView(this) {
+            override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) downY = e.rawY
+                return super.onInterceptTouchEvent(e)
+            }
+            override fun onTouchEvent(e: MotionEvent): Boolean {
+                // Am Ende nach oben wischen → schließen
+                if (e.actionMasked == MotionEvent.ACTION_UP && !canScrollVertically(1) && downY - e.rawY > 140.dp) { finish(); return true }
+                return super.onTouchEvent(e)
+            }
+        }.apply { isVerticalScrollBarEnabled = false; isFillViewport = true }
+        col = Ui.vbox(this).apply { isClickable = true; setOnClickListener { finish() } }
+        scroll.addView(col, FrameLayout.LayoutParams(-1, -1))
+        setContentView(scroll)
+        scroll.setOnApplyWindowInsetsListener { _, ins ->
+            val b = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+            col.setPadding(14.dp, b.top + 36.dp, 14.dp, b.bottom + 40.dp); ins
+        }
+
+        // Uhr & Datum
+        col.addView(TextClock(this).apply {
+            format24Hour = "EEEE, d. MMMM"; format12Hour = "EEEE, d. MMMM"
+            textSize = 19f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)
+        }, Ui.llp(-1, -2))
+        col.addView(TextClock(this).apply {
+            format24Hour = "H:mm"; format12Hour = "h:mm"
+            textSize = 92f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 700, false)
+            letterSpacing = -0.02f
+        }, Ui.llp(-1, -2, b = 18.dp))
+        listBox = Ui.vbox(this)
+        col.addView(listBox, Ui.llp(-1, -2))
+
+        col.alpha = 0f; col.translationY = (-80).dp.toFloat()
+        col.animate().alpha(1f).translationY(0f).setDuration(320)
+            .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0.9f, 0.3f, 1f)).start()
+    }
+
+    override fun onResume() { super.onResume(); BadgeService.listeners += listener; render() }
+    override fun onPause() { BadgeService.listeners -= listener; super.onPause() }
+    override fun finish() {
+        super.finish()
+        if (android.os.Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, android.R.anim.fade_out)
+        else @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out)
+    }
+
+    // ---------- Aufbau ----------
+    private fun render() {
+        listBox.removeAllViews()
+        mediaCard()?.let { listBox.addView(it, Ui.llp(-1, -2, b = 12.dp)) }
+        val svc = BadgeService.instance
+        if (svc == null) {
+            listBox.addView(infoCard("Mitteilungen anzeigen",
+                "Erlaube Glas den Mitteilungszugriff, damit deine Mitteilungen hier erscheinen.", "Erlauben") {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }, Ui.llp(-1, -2))
+            return
+        }
+        val all = svc.visible()
+        if (all.isEmpty()) {
+            listBox.addView(Ui.text(this, "Keine älteren Mitteilungen", 15f, Ui.TEXT2, 500).apply { gravity = Gravity.CENTER },
+                Ui.llp(-1, -2, t = 40.dp))
+            return
+        }
+        // Kopf: "Mitteilungen" + Alle löschen
+        val head = Ui.hbox(this).apply { setPadding(6.dp, 0, 0, 0) }
+        head.addView(Ui.text(this, "Mitteilungszentrale", 20f, weight = 700), Ui.llp(0, -2, 1f))
+        head.addView(pill("Alle löschen") { confirmClearAll(svc, all) })
+        listBox.addView(head, Ui.llp(-1, -2, b = 10.dp))
+
+        val groups = LinkedHashMap<String, MutableList<StatusBarNotification>>()
+        for (s in all) groups.getOrPut(s.packageName) { mutableListOf() } += s
+        for ((pkg, items) in groups) {
+            if (items.size == 1 || pkg in expanded) {
+                if (items.size > 1) {
+                    val h = Ui.hbox(this).apply { setPadding(8.dp, 6.dp, 0, 6.dp) }
+                    h.addView(Ui.text(this, appName(pkg), 18f, weight = 700), Ui.llp(0, -2, 1f))
+                    h.addView(pill("Weniger") { expanded -= pkg; render() })
+                    h.addView(circleX { svc.dismiss(items.map { it.key }) }, Ui.llp(30.dp, 30.dp, l = 8.dp))
+                    listBox.addView(h, Ui.llp(-1, -2))
+                }
+                items.forEach { listBox.addView(card(it, listOf(it), 0), Ui.llp(-1, -2, b = 8.dp)) }
+            } else {
+                listBox.addView(card(items[0], items, items.size), Ui.llp(-1, -2, b = 8.dp))
+            }
+        }
+    }
+
+    private fun confirmClearAll(svc: BadgeService, all: List<StatusBarNotification>) {
+        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Alle Mitteilungen löschen?")
+            .setPositiveButton("Löschen") { _, _ ->
+                listBox.animate().alpha(0f).translationX(listBox.width.toFloat()).setDuration(220).withEndAction {
+                    svc.dismiss(all.map { it.key }); listBox.alpha = 1f; listBox.translationX = 0f
+                }.start()
+            }.setNegativeButton("Abbrechen", null).show()
+    }
+
+    private fun pill(t: String, click: () -> Unit) = Ui.text(this, t, 13f, weight = 600).apply {
+        setPadding(14.dp, 7.dp, 14.dp, 7.dp); background = Ui.glass(999f, 0x40FFFFFF, 0x50FFFFFF)
+        setOnClickListener { click() }; Ui.pressable(this)
+    }
+
+    private fun circleX(click: () -> Unit) = FrameLayout(this).apply {
+        background = Ui.glassCircle(0x40FFFFFF)
+        addView(GlyphView(this@NotificationCenterActivity, "close", Color.WHITE), FrameLayout.LayoutParams(13.dp, 13.dp, Gravity.CENTER))
+        setOnClickListener { click() }; Ui.pressable(this)
+    }
+
+    private fun appName(pkg: String) = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    } catch (e: Exception) { pkg }
+
+    private fun appIcon(pkg: String): Bitmap? = iconCache.getOrPut(pkg) {
+        Apps.list.firstOrNull { it.pkg == pkg }?.icon
+            ?: try { IconFactory.render(packageManager.getApplicationIcon(pkg), 96) } catch (e: Exception) { null }
+    }
+
+    private fun ago(t: Long): String {
+        val d = System.currentTimeMillis() - t
+        return when {
+            d < 60_000 -> "jetzt"
+            d < 3_600_000 -> "vor ${d / 60_000} Min."
+            DateUtils.isToday(t) -> DateUtils.formatDateTime(this, t, DateUtils.FORMAT_SHOW_TIME)
+            else -> DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
+        }
+    }
+
+    private fun textOf(n: Notification): CharSequence? {
+        val e = n.extras
+        e.getParcelableArray(Notification.EXTRA_MESSAGES)?.let { arr ->
+            val msgs = Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr)
+            if (msgs.isNotEmpty()) return msgs.takeLast(3).joinToString("\n") { m ->
+                val who = m.senderPerson?.name
+                if (who != null && e.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)) "$who: ${m.text}" else m.text.toString()
+            }
+        }
+        return e.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n")
+            ?: e.getCharSequence(Notification.EXTRA_TEXT)
+    }
+
+    /** Glas-Karte; bei stack > 1 mit angedeuteten Karten dahinter. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun card(s: StatusBarNotification, group: List<StatusBarNotification>, stack: Int): View {
+        val n = s.notification
+        val outer = FrameLayout(this)
+        val behind = minOf(stack - 1, 2)
+        for (i in behind downTo 1) {
+            outer.addView(View(this).apply { background = Ui.glass(20f.dp, 0x24FFFFFF + (0x0C000000 * (behind - i)), 0x40FFFFFF) },
+                Ui.flp(-1, 40.dp, Gravity.BOTTOM, l = (12 * i).dp, r = (12 * i).dp, b = ((behind - i) * 8).dp))
+        }
+        val c = Ui.vbox(this).apply { background = Ui.glass(22f.dp, 0x48FFFFFF, 0x60FFFFFF); setPadding(14.dp, 12.dp, 14.dp, 13.dp) }
+        val row = Ui.hbox(this).apply { gravity = Gravity.TOP }
+        val icon = ImageView(this).apply { setImageBitmap(appIcon(s.packageName)) }
+        row.addView(icon, Ui.llp(38.dp, 38.dp, t = 2.dp))
+        val texts = Ui.vbox(this)
+        val top = Ui.hbox(this)
+        val title = n.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+            ?: n.extras.getCharSequence(Notification.EXTRA_TITLE) ?: appName(s.packageName)
+        top.addView(Ui.text(this, title, 15f, weight = 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, Ui.llp(0, -2, 1f))
+        top.addView(Ui.text(this, ago(s.postTime), 13f, Ui.TEXT2), Ui.llp(-2, -2, l = 8.dp))
+        texts.addView(top)
+        textOf(n)?.let { texts.addView(Ui.text(this, it, 15f, 0xEEFFFFFF.toInt()).apply { maxLines = if (stack > 1) 2 else 5
+            ellipsize = android.text.TextUtils.TruncateAt.END; setLineSpacing(2f.dp, 1f) }, Ui.llp(-1, -2, t = 3.dp)) }
+        if (stack > 1) texts.addView(Ui.text(this, "${stack - 1} weitere Mitteilung${if (stack > 2) "en" else ""}", 13f, Ui.TEXT2), Ui.llp(-2, -2, t = 4.dp))
+        row.addView(texts, Ui.llp(0, -2, 1f, l = 11.dp))
+        c.addView(row)
+
+        // Aktionen (Antworten, Als gelesen markieren …)
+        val actions = n.actions?.filter { it.title != null }.orEmpty()
+        if (stack <= 1 && actions.isNotEmpty()) {
+            val bar = Ui.hbox(this)
+            val reply = Ui.hbox(this).apply { visibility = View.GONE }
+            actions.take(3).forEach { a ->
+                bar.addView(pill(a.title.toString()) {
+                    val ri = a.remoteInputs?.filter { it.allowFreeFormInput }.orEmpty()
+                    if (ri.isNotEmpty()) openReply(reply, a, ri) else { send(a.actionIntent, null); render() }
+                }, Ui.llp(-2, -2, r = 8.dp))
+            }
+            c.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(bar) }, Ui.llp(-1, -2, l = 49.dp, t = 10.dp))
+            c.addView(reply, Ui.llp(-1, -2, t = 10.dp))
+        }
+        outer.addView(c, Ui.flp(-1, -2, b = (behind * 8).dp))
+
+        // Antippen öffnet bzw. klappt auf, seitlich wischen entfernt
+        var dx = 0f; var x0 = 0f; var y0 = 0f; var swiping = false; var vt: VelocityTracker? = null
+        c.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; swiping = false; vt = VelocityTracker.obtain(); vt?.addMovement(e)
+                    v.animate().scaleX(0.98f).scaleY(0.98f).setDuration(90).start() }
+                MotionEvent.ACTION_MOVE -> {
+                    vt?.addMovement(e)
+                    dx = e.rawX - x0
+                    if (!swiping && abs(dx) > 14.dp && abs(dx) > abs(e.rawY - y0)) { swiping = true; scroll.requestDisallowInterceptTouchEvent(true) }
+                    if (swiping) { outer.translationX = dx; outer.alpha = 1f - minOf(1f, abs(dx) / outer.width) * 0.6f }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(150).start()
+                    vt?.computeCurrentVelocity(1000); val vx = vt?.xVelocity ?: 0f; vt?.recycle(); vt = null
+                    if (swiping) {
+                        if (abs(dx) > outer.width * 0.35f || abs(vx) > 1400.dp / 1.5f && vx * dx > 0) {
+                            val dir = if (dx > 0) 1 else -1
+                            outer.animate().translationX(dir * outer.width * 1.2f).alpha(0f).setDuration(180).withEndAction {
+                                BadgeService.instance?.dismiss(group.map { it.key })
+                            }.start()
+                        } else outer.animate().translationX(0f).alpha(1f).setDuration(200).start()
+                    } else if (e.actionMasked == MotionEvent.ACTION_UP && abs(e.rawY - y0) < 12.dp) {
+                        if (stack > 1) { expanded += s.packageName; render() }
+                        else open(s)
+                    }
+                }
+            }
+            true
+        }
+        c.setOnLongClickListener { true }
+        return outer
+    }
+
+    private fun open(s: StatusBarNotification) {
+        val pi = s.notification.contentIntent
+        if (pi == null) { Apps.list.firstOrNull { it.pkg == s.packageName }?.let { Apps.launch(it.key, null) } }
+        else send(pi, null)
+        if (s.notification.flags and Notification.FLAG_AUTO_CANCEL != 0) BadgeService.instance?.dismiss(listOf(s.key))
+        finish()
+    }
+
+    private fun send(pi: PendingIntent?, fill: Intent?) { if (pi != null) launch(this, pi, fill) }
+
+    private fun openReply(box: LinearLayout, a: Notification.Action, inputs: List<RemoteInput>) {
+        replying = true
+        box.removeAllViews(); box.visibility = View.VISIBLE
+        val et = EditText(this).apply {
+            hint = inputs[0].label ?: "Antworten …"; setHintTextColor(Ui.TEXT2); setTextColor(Color.WHITE); textSize = 15f
+            background = Ui.glass(999f, 0x30000000, 0x40FFFFFF); setPadding(16.dp, 10.dp, 16.dp, 10.dp)
+            imeOptions = EditorInfo.IME_ACTION_SEND; isSingleLine = true
+        }
+        val sendBtn = FrameLayout(this).apply {
+            background = Ui.round(18f.dp, Ui.BLUE)
+            addView(GlyphView(this@NotificationCenterActivity, "send", Color.WHITE), FrameLayout.LayoutParams(18.dp, 18.dp, Gravity.CENTER))
+        }
+        fun doSend() {
+            val text = et.text.toString().trim(); if (text.isEmpty()) return
+            val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+            val fill = Intent()
+            RemoteInput.addResultsToIntent(a.remoteInputs, fill, results)
+            send(a.actionIntent, fill)
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(et.windowToken, 0)
+            Toast.makeText(this, "Gesendet", Toast.LENGTH_SHORT).show()
+            replying = false; box.postDelayed({ render() }, 600)
+        }
+        sendBtn.setOnClickListener { doSend() }
+        et.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { doSend(); true } else false }
+        box.addView(et, Ui.llp(0, -2, 1f))
+        box.addView(sendBtn, Ui.llp(36.dp, 36.dp, l = 8.dp))
+        et.requestFocus()
+        et.post { getSystemService(InputMethodManager::class.java).showSoftInput(et, 0) }
+    }
+
+    private fun infoCard(title: String, text: String, button: String, click: () -> Unit): View {
+        val c = Ui.vbox(this).apply { background = Ui.glass(22f.dp, 0x48FFFFFF, 0x60FFFFFF); setPadding(18.dp, 16.dp, 18.dp, 16.dp) }
+        c.addView(Ui.text(this, title, 16f, weight = 600))
+        c.addView(Ui.text(this, text, 14f, Ui.TEXT2), Ui.llp(-1, -2, t = 4.dp, b = 12.dp))
+        c.addView(pill(button, click))
+        return c
+    }
+
+    private fun mediaCard(): View? {
+        val ctl = try {
+            getSystemService(MediaSessionManager::class.java).getActiveSessions(ComponentName(this, BadgeService::class.java)).firstOrNull()
+        } catch (e: SecurityException) { null } ?: return null
+        val md = ctl.metadata ?: return null
+        val c = Ui.vbox(this).apply { background = Ui.glass(26f.dp, 0x48FFFFFF, 0x60FFFFFF); setPadding(16.dp, 16.dp, 16.dp, 10.dp) }
+        val top = Ui.hbox(this)
+        val art = ImageView(this).apply {
+            clipToOutline = true; background = Ui.round(10f.dp, 0x40FFFFFF); scaleType = ImageView.ScaleType.CENTER_CROP
+            setImageBitmap(md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART))
+        }
+        top.addView(art, Ui.llp(56.dp, 56.dp))
+        val t = Ui.vbox(this)
+        t.addView(Ui.text(this, md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Unbekannt", 16f, weight = 600).apply { maxLines = 1 })
+        t.addView(Ui.text(this, md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: appName(ctl.packageName), 14f, Ui.TEXT2).apply { maxLines = 1 }, Ui.llp(-2, -2, t = 2.dp))
+        top.addView(t, Ui.llp(0, -2, 1f, l = 12.dp))
+        c.addView(top)
+        val row = Ui.hbox(this).apply { gravity = Gravity.CENTER }
+        val playing = ctl.playbackState?.state == PlaybackState.STATE_PLAYING
+        fun btn(g: String, click: () -> Unit) = row.addView(FrameLayout(this).apply {
+            addView(GlyphView(this@NotificationCenterActivity, g, Color.WHITE), FrameLayout.LayoutParams(26.dp, 26.dp, Gravity.CENTER))
+            setOnClickListener { click(); postDelayed({ render() }, 350) }; Ui.pressable(this)
+        }, Ui.llp(0, 48.dp, 1f))
+        btn("prev") { ctl.transportControls.skipToPrevious() }
+        btn(if (playing) "pause" else "play") { if (playing) ctl.transportControls.pause() else ctl.transportControls.play() }
+        btn("next") { ctl.transportControls.skipToNext() }
+        c.addView(row, Ui.llp(-1, -2, t = 6.dp))
+        c.setOnClickListener { ctl.sessionActivity?.let { launch(this, it); finish() } }
+        return c
+    }
+
+    companion object {
+        /** PendingIntent starten – ab Android 14 mit ausdrücklicher Erlaubnis, eine Activity zu öffnen. */
+        fun launch(ctx: Context, pi: PendingIntent, fill: Intent? = null) {
+            try {
+                val opts = ActivityOptions.makeBasic()
+                if (android.os.Build.VERSION.SDK_INT >= 34)
+                    opts.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                pi.send(ctx, 0, fill, null, null, null, opts.toBundle())
+            } catch (e: Exception) {
+                Toast.makeText(ctx, "Konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}

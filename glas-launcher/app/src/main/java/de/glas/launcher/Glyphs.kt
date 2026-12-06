@@ -111,6 +111,22 @@ object Glyphs {
             }
             "fog" -> { line(4f, 9f, 20f, 9f); line(6f, 13f, 18f, 13f); line(4f, 17f, 20f, 17f) }
             "calendar" -> { rr(3.5f, 5f, 20.5f, 20.5f, 3f); line(3.5f, 10f, 20.5f, 10f); line(8f, 3f, 8f, 6.5f); line(16f, 3f, 16f, 6.5f) }
+            "bellslash" -> { c.drawPath(p(6f, 17f, 6f, 11f, 7f, 7.5f, 12f, 5f, 17f, 7.5f, 18f, 11f, 18f, 17f), st); line(4f, 17f, 20f, 17f); line(4f, 4f, 20f, 20f) }
+            "screenshot" -> { c.drawPath(p(4f, 9f, 4f, 4f, 9f, 4f), st); c.drawPath(p(15f, 4f, 20f, 4f, 20f, 9f), st); c.drawPath(p(20f, 15f, 20f, 20f, 15f, 20f), st); c.drawPath(p(9f, 20f, 4f, 20f, 4f, 15f), st); circle(12f, 12f, 2.5f, fi) }
+            "lockclosed" -> { rr(5.5f, 10.5f, 18.5f, 20.5f, 2.5f, fi); arc(12f, 10.5f, 4f, 180f, 180f); line(8f, 10.5f, 8f, 11f); line(16f, 10.5f, 16f, 11f) }
+            "contrast" -> { circle(12f, 12f, 8.5f); c.drawArc(RectF(3.5f * s, 3.5f * s, 20.5f * s, 20.5f * s), 90f, 180f, true, fi) }
+            "location" -> c.drawPath(p(20f, 4f, 4f, 11f, 11f, 13f, 13f, 20f, close = true), fi)
+            "nfc" -> { arc(8f, 12f, 3f, -60f, 120f); arc(8f, 12f, 7f, -55f, 110f); arc(8f, 12f, 11f, -50f, 100f) }
+            "hotspot" -> { circle(12f, 12f, 2f, fi); arc(12f, 12f, 5.5f, -150f, 120f); arc(12f, 12f, 5.5f, 30f, 120f); arc(12f, 12f, 9.5f, -150f, 120f); arc(12f, 12f, 9.5f, 30f, 120f) }
+            "mic" -> { rr(9f, 3f, 15f, 14f, 3f); arc(12f, 11f, 6.5f, 0f, 180f); line(12f, 17.5f, 12f, 21f) }
+            "card" -> { rr(3f, 6f, 21f, 18f, 2.5f); line(3f, 10f, 21f, 10f); line(6.5f, 14.5f, 10f, 14.5f) }
+            "qr" -> { rr(4f, 4f, 10f, 10f, 1.5f); rr(14f, 4f, 20f, 10f, 1.5f); rr(4f, 14f, 10f, 20f, 1.5f); rr(14f, 14f, 16f, 16f, 0.5f, fi); rr(18f, 18f, 20f, 20f, 0.5f, fi) }
+            "power" -> { arc(12f, 13f, 7.5f, -60f, 300f); line(12f, 3.5f, 12f, 11f) }
+            "focus" -> { val a = Path().apply { addCircle(12f * s, 12f * s, 8.5f * s, Path.Direction.CW) }
+                a.op(Path().apply { addCircle(16.5f * s, 8f * s, 7f * s, Path.Direction.CW) }, Path.Op.DIFFERENCE); c.drawPath(a, fi) }
+            "chevdown" -> c.drawPath(p(5f, 9f, 12f, 16f, 19f, 9f), st)
+            "reply" -> { c.drawPath(p(9f, 5f, 4f, 10f, 9f, 15f), st); c.drawPath(p(4f, 10f, 14f, 10f, 19f, 13f, 20f, 19f), st) }
+            "send" -> c.drawPath(p(12f, 20f, 12f, 5f, 6f, 11f, 12f, 5f, 18f, 11f), st)
             "close" -> { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }
         }
     }

@@ -79,36 +79,48 @@ class DragController(private val l: LauncherActivity) {
         if (side != edgeSide) { edgeSide = side; edgeAt = now }
         if (side != 0 && now - edgeAt > 650) { edgeAt = now; l.flipWhileDragging(side) }
 
-        // 2) Ziel: Dock oder aktuelle Home-Seite
+        // 2) Ziel: Dock oder aktuelle Home-Seite – maßgeblich ist die Mitte des gezogenen Symbols
+        val fv = floating ?: return
+        val cx = x - offX + fv.width / 2f
+        val cy = y - offY + fv.height / 2f
         val dock = l.dockCells
         dock.getLocationOnScreen(loc)
-        val inDock = y > loc[1] - 8.dp
+        val inDock = cy > loc[1] - 4.dp
+        val dockHasIt = l.layout.dock.any { d -> d === it }
         val cell: CellLayout
         val list: MutableList<Item>
-        if (inDock && (l.layout.dock.any { d -> d === it } || l.layout.dock.size < 4)) {
+        if (inDock) {
             cell = dock; list = l.layout.dock
-        } else if (!inDock) {
+        } else {
             val idx = l.currentHomeIndex() ?: return
             cell = l.homeCells.getOrNull(idx) ?: return
             list = l.layout.pages[idx]
             cell.getLocationOnScreen(loc)
-        } else return
-        val lx = x - loc[0]; val ly = y - loc[1]
+        }
+        val lx = cx - loc[0]; val ly = cy - loc[1]
 
-        // 3) Über einem anderen Symbol verweilen → Ordner
-        val over = cell.iconAtCenter(lx, ly)?.takeIf { v -> v.item !== it && it is AppItem }
-        if (over != hover) { hover = over; hoverAt = now; folderTarget?.folderHover = false; folderTarget = null }
+        // 3) Liegt das Symbol auf einem anderen Symbol → nach kurzer Zeit Ordner, sonst nichts verschieben
+        val over = cell.iconAtCenter(lx, ly)?.takeIf { v -> v.item !== it }
+        if (over != hover) {
+            hover = over; hoverAt = now
+            folderTarget?.folderHover = false; folderTarget = null
+        }
         if (over != null) {
-            if (now - hoverAt > 420 && folderTarget == null) { folderTarget = over; over.folderHover = true }
+            if (it is AppItem && folderTarget == null && now - hoverAt > 300) {
+                folderTarget = over; over.folderHover = true
+                l.root.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
+            pending = null
             return
         }
 
-        // 4) Umsortieren, sobald der Zielplatz kurz stabil bleibt
+        // 4) In einer Lücke/einem freien Platz → umsortieren, sobald der Platz kurz stabil bleibt
+        if (inDock && !dockHasIt && l.layout.dock.size >= 4) return   // Dock voll
         val contains = list.any { i -> i === it }
         val idx = cell.indexAt(lx, ly, appending = !contains)
         val target = list to idx
         if (pending?.first !== target.first || pending?.second != target.second) { pending = target; pendingAt = now; return }
-        if (now - pendingAt < 110) return
+        if (now - pendingAt < 160) return
         val cur = l.layout.containerOf(it)
         if (cur === list && list.indexOfFirst { i -> i === it } == idx) return
         cur?.removeAll { i -> i === it }
@@ -122,13 +134,15 @@ class DragController(private val l: LauncherActivity) {
         val it = item ?: return
         l.root.removeCallbacks(tick)
         val ft = folderTarget
+        var created: FolderItem? = null
         if (ft != null && it is AppItem) {
             val container = l.layout.containerOf(ft.item)
             when (val t = ft.item) {
-                is FolderItem -> t.apps.add(it.key)
+                is FolderItem -> { t.apps.add(it.key); created = t }
                 is AppItem -> if (container != null) {
                     val pos = container.indexOfFirst { x -> x === t }
-                    container[pos] = FolderItem("f" + System.currentTimeMillis(), l.folderName(t.key, it.key), mutableListOf(t.key, it.key))
+                    created = FolderItem("f" + System.currentTimeMillis(), l.folderName(t.key, it.key), mutableListOf(t.key, it.key))
+                    container[pos] = created
                 }
             }
             l.layout.containerOf(it)?.removeAll { x -> x === it }
@@ -149,7 +163,12 @@ class DragController(private val l: LauncherActivity) {
             f.animate().translationX(loc[0] + dest.iconLeft).translationY(loc[1] + dest.iconTop).scaleX(1f).scaleY(1f)
                 .setDuration(220).withEndAction { dest.alpha = 1f; l.root.removeView(f) }.start()
         } else if (f != null) {
-            f.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(180).withEndAction { l.root.removeView(f) }.start()
+            val fd = created?.let { c -> l.findIconView(c) }
+            if (fd != null) {
+                fd.getLocationOnScreen(loc)
+                f.animate().translationX(loc[0] + fd.iconLeft).translationY(loc[1] + fd.iconTop).scaleX(0.3f).scaleY(0.3f).alpha(0f)
+                    .setDuration(220).withEndAction { l.root.removeView(f); l.openFolder(fd) }.start()
+            } else f.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(180).withEndAction { l.root.removeView(f) }.start()
         }
     }
 }

@@ -62,3 +62,18 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
 ./gradlew assembleRelease        # → app/build/outputs/apk/release/app-release.apk
 ./gradlew testReleaseUnitTest    # Tests für Seiten-/Ordner-Logik
 ```
+
+## Neu in Version 1.1
+
+- **Ordner erstellen repariert:** Entscheidend ist jetzt die Mitte des gezogenen Symbols (nicht mehr der Finger). Ein Symbol etwa 0,3 s über ein anderes halten, dann entsteht ein Ordner und er öffnet sich direkt. Das klappt auch im vollen Dock.
+- **Kontrollzentrum neu:** Flüssigglas-Stil mit runden Schaltern, einer Fokus-Kapsel und hohen Reglern für Helligkeit und Lautstärke.
+  - Oben links „+“ zum Anpassen (Steuerelemente entfernen oder hinzufügen), oben rechts das Ein/Aus-Menü.
+  - Über 20 Steuerelemente zur Auswahl.
+- **Mitteilungsfeld:** große Uhr, Musikkarte und Mitteilungen pro App gestapelt.
+  - Antippen klappt eine Gruppe auf, seitlich wischen löscht.
+  - Direkt antworten über Aktionen wie „Antworten“; „Alle löschen“ räumt alles weg.
+- **Einstellungen neu:** gruppierte Listen mit großen Titeln, farbigen Symbolen, Suche und Unterseiten.
+  - Unterseiten: Mitteilungen, Kontrollzentrum, Home-Bildschirm, Bedienungshilfen, Datenschutz, Allgemein.
+  - Passt sich an den hellen bzw. dunklen Modus an.
+- **Glas-Bedienungshilfe (optional):** Damit öffnen sich Mitteilungen (oben links) und Kontrollzentrum (oben rechts) aus jeder App. Sie macht außerdem Sperren, Bildschirmfoto und das Ein/Aus-Menü möglich.
+  - Hinweis für Apps, die nicht aus dem Play Store kommen: App-Info → ⋮ → „Eingeschränkte Einstellungen zulassen“.

@@ -436,6 +436,13 @@ class SettingsActivity : Activity() {
             nav("Mitteilungsfeld öffnen", 0xFF007AFF.toInt() to "bell") {
                 startActivity(Intent(this@SettingsActivity, NotificationCenterActivity::class.java)) }
         }
+        text("Anzeigen als", 13f)
+        val modes = listOf("count", "stack", "list")
+        val cur = modes.indexOf(prefs.getString("notif_layout", "stack")).coerceAtLeast(0)
+        view(segmented(listOf("Anzahl", "Stapel", "Liste"), cur) { i ->
+            prefs.edit().putString("notif_layout", modes[i]).apply(); rebuild(entry)
+        }, Ui.llp(-1, 36.dp, l = 16.dp, r = 16.dp))
+        text("Stapel: alle Mitteilungen liegen übereinander – Tippen fächert sie auf. Anzahl: nur die Zahl. Liste: alle einzeln.", 13f)
         group("Kennzeichen") {
             toggle("Zähler an App-Symbolen", key = "badges", def = true)
         }

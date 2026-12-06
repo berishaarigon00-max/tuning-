@@ -61,7 +61,7 @@ object LockExtras {
 
     /** Taschenlampe & Kamera unten, Wisch-Hinweis und Home-Balken; nach oben ziehen entsperrt. */
     @SuppressLint("ClickableViewAccessibility")
-    fun bottomBar(a: Activity, frame: FrameLayout, unlock: () -> Unit) {
+    fun bottomBar(a: Activity, frame: FrameLayout, content: View, unlock: () -> Unit) {
         Controls.findTorch(a)
         fun round(glyph: String, click: (View) -> Unit) = FrameLayout(a).apply {
             background = Ui.glassCircle(0x40FFFFFF)
@@ -92,7 +92,6 @@ object LockExtras {
         // Wischzone unten (zwischen den beiden Tasten): Inhalt fährt mit dem Finger nach oben
         val zone = View(a)
         var y0 = 0f
-        val content = frame.getChildAt(0)
         zone.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> y0 = e.rawY

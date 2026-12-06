@@ -116,16 +116,61 @@ class ShotTest {
         Look.setGlass(app, 0.5f)
     }
 
+    private fun shownTexts(a: Activity) = all(a.window.decorView).filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }
+
     @Test fun notificationCenterEmptyAndFull() {
         open(NotificationCenterActivity::class.java).also { shot(it.get(), "20_mitteilungen_ohne_zugriff", true) }.pause().stop().destroy()
 
         installFakeNotifications()
         val c = open(NotificationCenterActivity::class.java)
         val a = c.get()
-        shot(a, "21_mitteilungen", true)
-        tap(a, "Instagram")  // Stapel aufklappen
-        shot(a, "22_mitteilungen_aufgeklappt", true)
-        tap(a, "Antworten"); shot(a, "23_mitteilungen_antworten", true)
+        // Zu: EIN Stapel – nur die neueste Mitteilung ist sichtbar
+        shot(a, "21_mitteilungen_stapel", true)
+        assertTrue("Lena" in shownTexts(a))
+        assertTrue("Paket unterwegs" !in shownTexts(a))
+        tap(a, "Lena")  // Stapel auffächern
+        shot(a, "22_mitteilungen_offen", true)
+        assertTrue("Paket unterwegs" in shownTexts(a))
+        assertTrue("Weniger anzeigen" in shownTexts(a))
+        tap(a, "Instagram")  // App-Gruppe aufklappen
+        shot(a, "23_mitteilungen_gruppe", true)
+        tap(a, "Antworten"); shot(a, "24_mitteilungen_antworten", true)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun notificationLayouts() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = app.getSharedPreferences("launcher", 0)
+        installFakeNotifications()
+        prefs.edit().putString("notif_layout", "count").commit()
+        open(LockScreenActivity::class.java).also {
+            shot(it.get(), "25_anzeige_anzahl", true)
+            assertTrue("5 Mitteilungen" in shownTexts(it.get()))
+        }.pause().stop().destroy()
+        prefs.edit().putString("notif_layout", "list").commit()
+        open(NotificationCenterActivity::class.java).also {
+            shot(it.get(), "26_anzeige_liste", true)
+            assertTrue("Paket unterwegs" in shownTexts(it.get()))
+        }.pause().stop().destroy()
+        prefs.edit().remove("notif_layout").commit()
+    }
+
+    /** Beim Scrollen der Mitteilungen bleibt die Uhr stehen – nur die Liste bewegt sich. */
+    @Test fun headerStaysWhileListScrolls() {
+        installFakeNotifications()
+        val c = open(LockScreenActivity::class.java)
+        val a = c.get()
+        tap(a, "Lena")
+        tap(a, "Instagram")
+        val clock = all(a.window.decorView).filterIsInstance<TextView>().first { it.isShown && it.textSize > 60 * a.resources.displayMetrics.density }
+        val scroll = all(a.window.decorView).filterIsInstance<ScrollView>().first { it.isShown }
+        var p: View? = clock
+        while (p != null) { assertTrue("Uhr darf nicht in der Liste liegen", p !== scroll); p = p.parent as? View }
+        val loc = IntArray(2); clock.getLocationOnScreen(loc); val before = loc[1]
+        scroll.scrollTo(0, 10_000); idle()
+        clock.getLocationOnScreen(loc)
+        assertTrue("Uhr hat sich bewegt", loc[1] == before)
+        shot(a, "54_sperrbildschirm_gescrollt", true)
         c.pause().stop().destroy()
     }
 
@@ -157,6 +202,8 @@ class ShotTest {
         installFakeNotifications()
         val c = open(LockScreenActivity::class.java)
         shot(c.get(), "51_sperrbildschirm", true)
+        assertTrue("Paket unterwegs" !in shownTexts(c.get()))
+        tap(c.get(), "Lena"); shot(c.get(), "51b_sperrbildschirm_offen", true)
         // Zurück-Taste darf den Sperrbildschirm nicht schließen
         @Suppress("DEPRECATION") c.get().onBackPressed()
         assertTrue(!c.get().isFinishing)

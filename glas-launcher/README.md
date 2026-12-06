@@ -97,3 +97,12 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
   - Fotoshuffle wechselt beim Einschalten, beim Tippen, stündlich oder täglich.
   - Uhr antippen: 6 Schriften und 8 Farben, darunter eine durchscheinende Glas-Uhr.
   - Bei „Fertig“: als **Hintergrundpaar** (Sperr- und Startbildschirm) oder nur für den Sperrbildschirm festlegen.
+
+## Neu in Version 1.5
+
+- **Mitteilungen im Stapel:** Auf dem Sperrbildschirm und im Mitteilungsfeld liegen jetzt alle Mitteilungen in **einem** Stapel. Oben liegt die neueste. Tippen fächert den Stapel auf, „Weniger anzeigen“ legt ihn wieder zusammen. Ein Wisch zur Seite auf dem Stapel entfernt nur die oberste Mitteilung.
+- **Uhr bleibt stehen:** Datum, Uhr und Widgets sind fest. Beim Scrollen bewegt sich nur die Liste der Mitteilungen, oben blendet sie weich aus.
+- **Anzeigen als:** Unter Einstellungen → Mitteilungen gibt es drei Möglichkeiten:
+  - **Anzahl**: nur „5 Mitteilungen“
+  - **Stapel**: Standard
+  - **Liste**: alle einzeln

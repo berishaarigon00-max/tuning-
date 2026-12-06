@@ -48,6 +48,8 @@ open class NotificationCenterActivity : Activity() {
     private lateinit var col: LinearLayout
     private lateinit var listBox: LinearLayout
     private val expanded = HashSet<String>()
+    private var stackOpen = false
+    private var animateOpen = false
     private val iconCache = HashMap<String, Bitmap?>()
     private val listener: () -> Unit = { if (!replying) render() }
     private var replying = false
@@ -61,43 +63,72 @@ open class NotificationCenterActivity : Activity() {
             window.setDecorFitsSystemWindows(false)
         } else Glass.blurWindow(this, 0.35f)
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        scroll = object : ScrollView(this) {
+        // Aufbau: fester Kopf (Uhr) + darunter NUR die Mitteilungen scrollbar
+        scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false; isFillViewport = true; tag = "lockscroll"
+            isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(28.dp); overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val listWrap = Ui.vbox(this).apply { gravity = if (lockMode) Gravity.BOTTOM else Gravity.TOP; isClickable = true }
+        scroll.addView(listWrap, FrameLayout.LayoutParams(-1, -1))
+        col = Ui.vbox(this).apply { isClickable = true }
+        frame = object : FrameLayout(this) {
+            private var y0 = 0f; private var inList = false; private var dragging = false
             override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-                if (e.actionMasked == MotionEvent.ACTION_DOWN) downY = e.rawY
-                return super.onInterceptTouchEvent(e)
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        y0 = e.rawY; dragging = false
+                        val r = android.graphics.Rect(); scroll.getGlobalVisibleRect(r); inList = r.contains(e.rawX.toInt(), e.rawY.toInt())
+                    }
+                    MotionEvent.ACTION_MOVE -> if (!replying && y0 - e.rawY > 18.dp && (!inList || !scroll.canScrollVertically(1))) { dragging = true; return true }
+                }
+                return false
             }
+            @SuppressLint("ClickableViewAccessibility")
             override fun onTouchEvent(e: MotionEvent): Boolean {
-                // Am Ende nach oben wischen → schließen
-                if (e.actionMasked == MotionEvent.ACTION_UP && !canScrollVertically(1) && downY - e.rawY > 140.dp) { close(); return true }
-                return super.onTouchEvent(e)
+                if (!dragging) return super.onTouchEvent(e)
+                val d = (y0 - e.rawY).coerceAtLeast(0f)
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> { col.translationY = -d * 0.6f; col.alpha = 1f - (d / height).coerceIn(0f, 0.6f) }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (d > 110.dp && e.actionMasked == MotionEvent.ACTION_UP) close()
+                        col.animate().translationY(0f).alpha(1f).setDuration(220).start(); dragging = false
+                    }
+                }
+                return true
             }
-        }.apply { isVerticalScrollBarEnabled = false; isFillViewport = true; tag = "lockscroll" }
-        col = Ui.vbox(this).apply { isClickable = true; setOnClickListener { if (!lockMode) finish() } }
-        scroll.addView(col, FrameLayout.LayoutParams(-1, -1))
-        frame = FrameLayout(this)
+        }
         if (lockMode) {
             lockBg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
             frame.addView(lockBg, FrameLayout.LayoutParams(-1, -1))
             frame.addView(View(this).apply { setBackgroundColor(0x33000000) }, FrameLayout.LayoutParams(-1, -1))
             // Lang drücken → Sperrbildschirm anpassen (vorher entsperren, wie beim Original)
-            col.setOnLongClickListener {
+            val longPress = View.OnLongClickListener {
                 it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                 unlockThen { startActivity(Intent(this, LockGalleryActivity::class.java)) }; true
             }
-            col.setOnClickListener { if (LockStyles.active(this).shuffle == "tap") { nextEvent = "tap"; applyLockStyle() } }
+            val tap = View.OnClickListener {
+                if (stackOpen) { stackOpen = false; render() }
+                else if (LockStyles.active(this).shuffle == "tap") { nextEvent = "tap"; applyLockStyle() }
+            }
+            col.setOnLongClickListener(longPress); listWrap.setOnLongClickListener(longPress)
+            col.setOnClickListener(tap); listWrap.setOnClickListener(tap)
+        } else {
+            col.setOnClickListener { finish() }
+            listWrap.setOnClickListener { if (stackOpen) { stackOpen = false; render() } else finish() }
         }
-        frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        frame.addView(col, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
-        scroll.setOnApplyWindowInsetsListener { _, ins ->
+        frame.setOnApplyWindowInsetsListener { _, ins ->
             val b = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            col.setPadding(14.dp, b.top + (if (lockMode) 18.dp else 36.dp), 14.dp, b.bottom + (if (lockMode) 150.dp else 40.dp)); ins
+            val ime = ins.isVisible(WindowInsets.Type.ime())
+            col.setPadding(14.dp, b.top + (if (lockMode) 18.dp else 36.dp), 14.dp, b.bottom + (if (lockMode && !ime) 120.dp else 20.dp)); ins
         }
         if (lockMode) {
             lockGlyph = GlyphView(this, "lockclosed", Color.WHITE)
             col.addView(lockGlyph, Ui.llp(-1, 22.dp, b = 10.dp))
         }
 
-        // Uhr & Datum
+        // Uhr & Datum (bleiben stehen)
         dateView = TextClock(this).apply {
             format24Hour = "EEEE, d. MMMM"; format12Hour = "EEEE, d. MMMM"
             textSize = 19f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
@@ -110,12 +141,12 @@ open class NotificationCenterActivity : Activity() {
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 700, false)
             letterSpacing = -0.02f
         }
-        col.addView(clockView, Ui.llp(-1, -2, b = 18.dp))
-        if (lockMode) col.addView(LockExtras.widgets(this), Ui.llp(-1, -2, b = 22.dp))
+        col.addView(clockView, Ui.llp(-1, -2, b = 14.dp))
+        if (lockMode) col.addView(LockExtras.widgets(this), Ui.llp(-1, -2, b = 14.dp))
         listBox = Ui.vbox(this)
-        if (lockMode) col.addView(View(this), Ui.llp(-1, 0, 1f)) // Mitteilungen nach unten schieben
-        col.addView(listBox, Ui.llp(-1, -2))
-        if (lockMode) LockExtras.bottomBar(this, frame) { close() }
+        listWrap.addView(listBox, Ui.llp(-1, -2, t = 8.dp, b = 8.dp))
+        col.addView(scroll, Ui.llp(-1, 0, 1f))
+        if (lockMode) LockExtras.bottomBar(this, frame, col) { close() }
 
         col.alpha = 0f; col.translationY = (-80).dp.toFloat()
         col.animate().alpha(1f).translationY(0f).setDuration(320)
@@ -138,7 +169,7 @@ open class NotificationCenterActivity : Activity() {
         LockStyles.styleClock(clockView, dateView, cfg)
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (lockMode) nextEvent = "wake" }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (lockMode) { nextEvent = "wake"; stackOpen = false; expanded.clear(); scroll.scrollTo(0, 0) } }
 
     override fun onResume() {
         super.onResume(); BadgeService.listeners += listener; render()
@@ -187,12 +218,30 @@ open class NotificationCenterActivity : Activity() {
                 Ui.llp(-1, -2, t = 40.dp))
             return
         }
-        // Kopf: "Mitteilungen" + Alle löschen
-        val head = Ui.hbox(this).apply { setPadding(6.dp, 0, 0, 0) }
-        if (!lockMode) {
+        // Darstellung wie beim Original: Stapel (Standard), Liste oder nur Anzahl
+        val layout = getSharedPreferences("launcher", MODE_PRIVATE).getString("notif_layout", "stack") ?: "stack"
+        val collapsed = !stackOpen && all.size > 1 && layout != "list"
+        if (!lockMode && !collapsed) {
+            val head = Ui.hbox(this).apply { setPadding(6.dp, 0, 0, 0) }
             head.addView(Ui.text(this, "Mitteilungszentrale", 20f, weight = 700), Ui.llp(0, -2, 1f))
             head.addView(pill("Alle löschen") { confirmClearAll(svc, all) })
             listBox.addView(head, Ui.llp(-1, -2, b = 10.dp))
+        }
+        if (collapsed) {
+            if (layout == "count") {
+                val n = all.size
+                listBox.addView(pill("$n Mitteilung${if (n == 1) "" else "en"}") { openStack() }.apply { gravity = Gravity.CENTER },
+                    Ui.llp(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            } else {
+                // EIN Stapel für alle Mitteilungen; oben die neueste
+                listBox.addView(card(all[0], listOf(all[0]), all.size) { openStack() }, Ui.llp(-1, -2))
+            }
+            return
+        }
+        if (stackOpen && layout != "list") {
+            val h = Ui.hbox(this).apply { gravity = Gravity.END }
+            h.addView(pill("Weniger anzeigen") { stackOpen = false; expanded.clear(); render() })
+            listBox.addView(h, Ui.llp(-1, -2, b = 8.dp))
         }
 
         val groups = LinkedHashMap<String, MutableList<StatusBarNotification>>()
@@ -208,10 +257,20 @@ open class NotificationCenterActivity : Activity() {
                 }
                 items.forEach { listBox.addView(card(it, listOf(it), 0), Ui.llp(-1, -2, b = 8.dp)) }
             } else {
-                listBox.addView(card(items[0], items, items.size), Ui.llp(-1, -2, b = 8.dp))
+                listBox.addView(card(items[0], items, items.size) { expanded += pkg; render() }, Ui.llp(-1, -2, b = 8.dp))
+            }
+        }
+        if (animateOpen) {
+            animateOpen = false
+            for (i in 0 until listBox.childCount) listBox.getChildAt(i).apply {
+                alpha = 0f; translationY = 40f.dp
+                animate().alpha(1f).translationY(0f).setStartDelay(i * 35L).setDuration(260)
+                    .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0.9f, 0.3f, 1f)).start()
             }
         }
     }
+
+    private fun openStack() { stackOpen = true; animateOpen = true; render() }
 
     private fun confirmClearAll(svc: BadgeService, all: List<StatusBarNotification>) {
         android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -269,7 +328,7 @@ open class NotificationCenterActivity : Activity() {
 
     /** Glas-Karte; bei stack > 1 mit angedeuteten Karten dahinter. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun card(s: StatusBarNotification, group: List<StatusBarNotification>, stack: Int): View {
+    private fun card(s: StatusBarNotification, group: List<StatusBarNotification>, stack: Int, onStackTap: (() -> Unit)? = null): View {
         val n = s.notification
         val outer = FrameLayout(this)
         val behind = minOf(stack - 1, 2)
@@ -334,13 +393,13 @@ open class NotificationCenterActivity : Activity() {
                             }.start()
                         } else outer.animate().translationX(0f).alpha(1f).setDuration(200).start()
                     } else if (e.actionMasked == MotionEvent.ACTION_UP && abs(e.rawY - y0) < 12.dp) {
-                        if (stack > 1) { expanded += s.packageName; render() }
-                        else open(s)
+                        v.performClick()
                     }
                 }
             }
             true
         }
+        c.setOnClickListener { if (stack > 1 && onStackTap != null) onStackTap() else open(s) }
         c.setOnLongClickListener { true }
         return outer
     }

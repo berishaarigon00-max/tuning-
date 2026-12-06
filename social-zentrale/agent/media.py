@@ -7,6 +7,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import ANDROID
+
 VIDEO_EXT = {".mp4", ".mov", ".webm"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 IMAGE_MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -76,6 +78,8 @@ def image_to_video(path: Path, seconds: int = 6) -> Path:
     out = path.with_suffix(".bild.mp4")
     if out.exists() and out.stat().st_mtime >= path.stat().st_mtime:
         return out
+    if not has_ffmpeg() and ANDROID:
+        return _android_image_to_video(path, out, seconds)
     if not has_ffmpeg():
         raise RuntimeError("Für Bilder auf TikTok/YouTube wird ffmpeg benötigt (Windows: winget install ffmpeg).")
     vf = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:5[bg];"
@@ -89,4 +93,21 @@ def image_to_video(path: Path, seconds: int = 6) -> Path:
                        capture_output=True, timeout=180, check=True)
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Bild konnte nicht in ein Video umgewandelt werden: {e.stderr.decode(errors='ignore')[-200:]}")
+    return out
+
+
+def can_image_video() -> bool:
+    return has_ffmpeg() or ANDROID
+
+
+def _android_image_to_video(path: Path, out: Path, seconds: int) -> Path:
+    """In der Android-App übernimmt der Video-Encoder des Handys die Umwandlung."""
+    from java import jclass  # nur in der App vorhanden
+    tmp = out.with_suffix(".tmp.mp4")
+    try:
+        jclass("de.socialzentrale.ImageVideo").make(str(path), str(tmp), int(seconds))
+    except Exception as e:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"Bild konnte nicht in ein Video umgewandelt werden: {e}")
+    tmp.replace(out)
     return out

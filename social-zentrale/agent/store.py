@@ -10,8 +10,10 @@ import time
 import uuid
 from pathlib import Path
 
+from . import ANDROID
+
 DEFAULT_SETTINGS = {
-    "text_source": "claude_code",      # claude_code (Abo) | manual | api
+    "text_source": "manual" if ANDROID else "claude_code",   # claude_code (Abo) | manual | api
     "model": "claude-opus-5-5",
     "anthropic_api_key": "",
     # TikTok

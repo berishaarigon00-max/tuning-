@@ -17,7 +17,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, analytics, claude_writer, media
+from . import ANDROID, __version__, analytics, claude_writer, media
 from .platforms import ORDER, PlatformError
 from .platforms.tiktok import PRIVACY_LABELS
 from .scheduler import Agent, next_slot
@@ -61,6 +61,8 @@ class App:
             "next_slot": nxt.isoformat(timespec="minutes") if nxt else None,
             "posts_today": self.agent.posts_today(),
             "ffmpeg": media.has_ffmpeg(),
+            "image_video": media.can_image_video(),
+            "android": ANDROID,
             "progress": self.agent.progress,
             "models": claude_writer.MODELS,
             "privacy_labels": PRIVACY_LABELS,
@@ -386,6 +388,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._html(_page(f"{p.label}: Anmeldung fehlgeschlagen", str(e)), 400)
         self.app.store.add_log(f"{p.label} verbunden.")
         self.app.agent.run_now(self.app.agent.refresh_stats, True)
+        if ANDROID:  # Anmeldung lief im Browser des Handys – von dort zurück in die App
+            return self._html(_page(f"{p.label} ist verbunden ✓", "Du kannst jetzt zur Social-Zentrale zurückkehren."))
         self._redirect("/#verbindungen")
 
     # ---------- Vorschauvideo ----------
@@ -440,7 +444,10 @@ def _page(title: str, text: str) -> str:
     return (f"<!doctype html><meta charset=utf-8><title>{html.escape(title)}</title>"
             "<body style='font-family:system-ui;background:#111;color:#eee;padding:40px'>"
             f"<h2>{html.escape(title)}</h2><p>{html.escape(text)}</p>"
-            "<p><a style='color:#25f4ee' href='/'>Zurück zur App</a></p>")
+            f"<p><a style='color:#25f4ee;font-size:20px' href='{APP_LINK if ANDROID else '/'}'>Zurück zur App</a></p>")
+
+
+APP_LINK = "socialzentrale://open"
 
 
 def make_server(store: Store, port: int, agent: Agent | None = None) -> tuple[ThreadingHTTPServer, App]:
@@ -451,6 +458,16 @@ def make_server(store: Store, port: int, agent: Agent | None = None) -> tuple[Th
     return srv, app
 
 
+def recover(store: Store) -> None:
+    """Nach Absturz beim Posten nicht ewig „wird gepostet“ anzeigen."""
+    for it in store.items:
+        if it["status"] == "wird_gepostet":
+            for r in it.get("results", {}).values():
+                if r.get("status") == "wird_gepostet":
+                    r.update(status="fehler", error="Programm wurde beim Posten beendet – im Profil prüfen.")
+            store.update_item(it["id"], status="fehler")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m agent", description="Social-Zentrale mit Claude")
     ap.add_argument("--port", type=int, default=8766)
@@ -458,12 +475,7 @@ def main(argv=None) -> int:
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
     store = Store(args.data)
-    for it in store.items:  # nach Absturz beim Posten nicht ewig „wird gepostet“
-        if it["status"] == "wird_gepostet":
-            for k, r in it.get("results", {}).items():
-                if r.get("status") == "wird_gepostet":
-                    r.update(status="fehler", error="Programm wurde beim Posten beendet – im Profil prüfen.")
-            store.update_item(it["id"], status="fehler")
+    recover(store)
     srv, app = make_server(store, args.port)
     app.agent.start()
     url = f"http://localhost:{args.port}/"

@@ -56,6 +56,12 @@ Neue Bilder gehen standardmäßig an Instagram und Facebook. Das änderst du unt
 
 ---
 
+## Android-App
+
+Im Ordner `social-zentrale-app` liegt die Handy-Version als APK. Dort läuft alles im Handy, ohne Laptop. Details stehen in der dortigen README.
+
+---
+
 ## Einrichtung (einmalig)
 
 Alles Weitere machst du im Tab **Verbindungen**. Jede Plattform hat dort eine aufklappbare **Anleitung** mit den genauen Klicks. Die Redirect-URI ist überall `http://localhost:8766/callback/`.

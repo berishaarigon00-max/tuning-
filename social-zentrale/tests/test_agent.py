@@ -794,3 +794,47 @@ class TestManual(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAndroid(unittest.TestCase):
+    """Android-Modus ohne Handy: Video-Encoder und App-Einstieg werden simuliert."""
+
+    def test_image_to_video_uses_phone_encoder(self):
+        import types
+        from unittest import mock
+        from agent import media
+        calls = []
+
+        class Enc:
+            @staticmethod
+            def make(src, dst, seconds):
+                calls.append((src, seconds))
+                Path(dst).write_bytes(b"mp4")
+        fake_java = types.ModuleType("java")
+        fake_java.jclass = lambda name: Enc
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(sys.modules, {"java": fake_java}), \
+                mock.patch.object(media, "ANDROID", True), mock.patch.object(media, "has_ffmpeg", lambda: False):
+            img = Path(d) / "a.jpg"
+            img.write_bytes(b"jpg")
+            out = media.image_to_video(img)
+            self.assertEqual(out.read_bytes(), b"mp4")
+            self.assertEqual(calls[0][1], 6)
+            self.assertFalse(out.with_suffix(".tmp.mp4").exists())
+            self.assertTrue(media.can_image_video())
+
+    def test_android_entry_starts_server_once(self):
+        import socket
+        from agent import android_main
+        s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+        with tempfile.TemporaryDirectory() as d:
+            android_main._app = None
+            android_main.start(d, port)
+            android_main.start(d, port)  # zweiter Aufruf darf nichts tun
+            try:
+                req = urllib.request.Request(f"http://localhost:{port}/api/state")
+                state = json.loads(urllib.request.urlopen(req, timeout=5).read())
+                self.assertIn("android", state)
+                android_main.tick()
+            finally:
+                android_main._app.agent.stop()
+                android_main._app = None

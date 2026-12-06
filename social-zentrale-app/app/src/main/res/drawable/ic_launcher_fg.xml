@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- vier Punkte im Kreis = vier Plattformen, Mitte = Zentrale -->
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"/>
+    <path android:fillColor="#338CED" android:pathData="M54,30m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0"/>
+    <path android:fillColor="#E76624" android:pathData="M78,54m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0"/>
+    <path android:fillColor="#00A888" android:pathData="M54,78m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0"/>
+    <path android:fillColor="#D28E05" android:pathData="M30,54m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.5" android:strokeAlpha="0.5"
+        android:pathData="M54,36L54,45M72,54L63,54M54,72L54,63M36,54L45,54"/>
+</vector>

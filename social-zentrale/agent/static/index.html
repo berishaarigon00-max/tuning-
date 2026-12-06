@@ -139,7 +139,7 @@ details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0;font-size:14px
     <div class="drop" id="drop">Bilder oder Videos hierher ziehen oder <u>klicken</u><br><span class="mute">Bilder: JPG, PNG, WEBP · Videos: MP4, MOV, WEBM (ideal hochkant 9:16)</span>
       <input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm" multiple hidden></div>
     <label>Bilder posten auf</label><div id="upImgTargets"></div>
-    <div class="mute">Instagram und Facebook: echter Bildbeitrag. TikTok und YouTube: Das Bild wird automatisch als kurzes Video (6 s) gepostet – dafür muss ffmpeg installiert sein.</div>
+    <div class="mute" id="imgHint">Instagram und Facebook: echter Bildbeitrag. TikTok und YouTube: Das Bild wird automatisch als kurzes Video (6 s) gepostet – dafür muss ffmpeg installiert sein.</div>
     <label>Videos posten auf</label><div id="upTargets"></div>
     <label for="note" id="noteLabel">Notiz für Claude (optional) – worum geht es, Ort, Produkt …</label>
     <input id="note" placeholder="z. B. Mein neues Rezept: Pasta in 10 Minuten">
@@ -319,7 +319,7 @@ const PERSONA = ["niche","audience","tone","language","fixed_hashtags","cta","ex
 const targetBoxes = (id, sel) => S.order.map(p=>`<label class="inl"><input type="checkbox" value="${p}" ${sel.includes(p)?"checked":""}>${dot(p)}${PL[p]}</label>`).join("");
 function fillForm(){
   const s = S.settings;
-  $("#text_source").innerHTML = Object.entries(S.text_sources).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  $("#text_source").innerHTML = Object.entries(S.text_sources).filter(([k])=>!S.android||k==="manual").map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   $("#model").innerHTML = Object.entries(S.models).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   $("#tiktok_privacy").innerHTML = Object.entries(S.privacy_labels).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   $("#meta_page_id").innerHTML = S.meta_pages.map(p=>`<option value="${p.id}">${esc(p.name)}${p.instagram?" (Instagram: @"+esc(p.instagram)+")":" (kein Instagram verknüpft)"}</option>`).join("");
@@ -351,6 +351,7 @@ function srcUI(){
   $("#srcInfo").innerHTML = v==="claude_code"
     ? (S.claude_code_found ? "✓ Claude Code gefunden. Die Texte laufen über dein Claude-Abo – keine Extra-Kosten. Voraussetzung: Du hast dich in Claude Code einmal angemeldet (im Terminal <code>claude</code> starten)."
                            : "⚠ Claude Code wurde auf diesem Computer nicht gefunden. Installiere Claude Code (claude.ai/code) und melde dich einmal an – oder wähle „Selbst schreiben“.")
+    : v==="manual" && S.android ? "Auf dem Handy schreibst du die Texte selbst – oder du tippst beim Beitrag auf <b>Claude-App fragen</b>: Das Bild geht mit einer fertigen Anfrage an deine Claude-App (0 €, über dein Abo). Antwort dort kopieren, zurück in die Zentrale, <b>Text einfügen</b> tippen."
     : v==="manual" ? "Du schreibst Text und Hashtags selbst (oder lässt sie leer). Ideen und Statistik-Auswertung durch Claude sind dann aus."
     : "Bezahlte Claude-API mit eigenem Guthaben. Nur nötig, wenn du kein Claude-Abo nutzen willst.";
   $("#noteLabel").textContent = v==="manual" ? "Notiz (nur für dich, optional)" : "Notiz für Claude (optional) – worum geht es, Ort, Produkt …";
@@ -452,6 +453,7 @@ function buildItem(it){
         ${!done&&!locked&&it.status!=="neu"?'<button class="btn sm" data-a="save">Speichern</button>':""}
         ${it.status!=="neu"?'<button class="btn sm" data-a="copy">Text kopieren</button>':""}
         ${!done&&!locked&&S.settings.text_source!=="manual"?'<button class="btn sm" data-a="regen">Neu schreiben lassen</button>':""}
+        ${window.Android&&!done&&!locked&&it.status!=="neu"?'<button class="btn sm" data-a="askclaude">Claude-App fragen</button><button class="btn sm" data-a="paste">Text einfügen</button>':""}
         ${!done&&!locked&&it.status!=="neu"?`<button class="btn cy sm" data-a="post">${it.status==="teilweise"||it.status==="fehler"?"Erneut versuchen":"Jetzt posten"}</button>`:""}
         ${!locked?'<button class="btn sm" data-a="del">Löschen</button>':""}
       </div></div>`;
@@ -481,11 +483,39 @@ async function act(it, a, el){
     if (a==="del"){ if(!confirm("Beitrag löschen?")) return; await api(`/api/items/${it.id}/delete`,{}); }
     if (a==="copy"){ const tab=activeTab[it.id]||it.targets[0]; const t=readTexts(el)[tab];
       const tags=t.hashtags.split(/\s+/).filter(Boolean).map(x=>"#"+x.replace(/^#/,"")).join(" ");
-      await navigator.clipboard.writeText([t.title, t.caption.trim(), tags].filter(Boolean).join("\n\n")); toast(`${PL[tab]}-Text kopiert ✓`); return; }
+      const txt=[t.title, t.caption.trim(), tags].filter(Boolean).join("\n\n");
+      if (window.Android) Android.copy(txt); else await navigator.clipboard.writeText(txt);
+      toast(`${PL[tab]}-Text kopiert ✓`); return; }
+    if (a==="askclaude"){ Android.askClaude(it.file, it.kind||"video", claudePrompt(it));
+      toast("Antwort in der Claude-App kopieren, dann hier „Text einfügen“ tippen.", 7000); return; }
+    if (a==="paste"){ const n=pasteInto(el, Android.clipboard()); if(!n) toast("Zwischenablage ist leer."); else { editing.add(it.id); toast("Eingefügt – prüfen und Freigeben ✓"); } return; }
     editing.delete(it.id); el.dataset.sig=""; refresh();
   } catch(e){ toast(e.message, 6000) }
 }
 $("#showDone").onchange = ()=>renderItems();
+
+// ---------- Claude-App (Android): Anfrage bauen, Antwort einfügen ----------
+function claudePrompt(it){
+  const p=S.settings.persona, yt=it.targets.includes("youtube");
+  return [`Schreib mir einen kurzen Social-Media-Text zu ${it.kind==="image"?"diesem Bild":"diesem Video (Standbild im Anhang)"} für ${it.targets.map(x=>PL[x]).join(", ")}.`,
+    `Sprache: ${p.language||"Deutsch"}. Tonfall: ${p.tone||"locker"}.${p.niche?" Thema des Kanals: "+p.niche+".":""}${p.audience?" Zielgruppe: "+p.audience+".":""}`,
+    it.note?`Worum es geht: ${it.note}`:"", p.cta?`Baue ein: ${p.cta}`:"", p.emojis?"Emojis sparsam.":"Keine Emojis.",
+    "Erfinde nichts, was nicht zu sehen ist. Antworte genau in diesem Format und sonst nichts:",
+    yt?"TITEL: <kurzer YouTube-Titel>":"", "TEXT: <1–3 kurze Sätze>", "HASHTAGS: <5–8 Hashtags ohne #, mit Leerzeichen getrennt>"
+  ].filter(Boolean).join("\n");
+}
+function pasteInto(el, raw){
+  raw=(raw||"").replace(/\*\*/g,"").trim(); if(!raw) return 0;
+  let title="", tags="", text=raw;
+  const m=k=>raw.match(new RegExp("^\\s*\\**"+k+"\\**\\s*:\\s*([\\s\\S]*?)(?=^\\s*\\**(TITEL|TEXT|HASHTAGS)\\**\\s*:|$(?![\\s\\S]))","im"));
+  if (/^\s*\**(TEXT|HASHTAGS)\**\s*:/im.test(raw)){ title=(m("TITEL")||[])[1]||""; text=(m("TEXT")||[])[1]||""; tags=(m("HASHTAGS")||[])[1]||""; }
+  else { const lines=raw.split("\n"); const last=lines[lines.length-1];
+    if (/^(#\S+\s*)+$/.test(last.trim())){ tags=last; text=lines.slice(0,-1).join("\n"); } }
+  tags=tags.replace(/#/g," ").split(/[\s,]+/).filter(Boolean).join(" ");
+  el.querySelectorAll(".ppane").forEach(p=>{ p.querySelector(".f-cap").value=text.trim(); p.querySelector(".f-tags").value=tags;
+    const t=p.querySelector(".f-title"); if(t) t.value=(title.trim()||text.trim().split("\n")[0]).slice(0,100); });
+  return 1;
+}
 
 // ---------- Kalender ----------
 function renderCal(){
@@ -632,7 +662,8 @@ function renderHeader(){
   let h="";
   const none = !S.order.some(k=>S.platforms[k].connected);
   if (none) h += '<div class="hint warn">Noch keine Plattform verbunden → Tab <b>Verbindungen</b>.</div>';
-  if (!S.ffmpeg) h += '<div class="hint">Tipp: Installiere <b>ffmpeg</b>, dann sieht Claude Standbilder aus deinen Videos und schreibt deutlich passendere Texte.</div>';
+  if (S.android) $("#imgHint").textContent = "Instagram und Facebook: echter Bildbeitrag. TikTok und YouTube: Das Bild wird automatisch als kurzes Video (6 s) gepostet.";
+  if (!S.ffmpeg && !S.android) h += '<div class="hint">Tipp: Installiere <b>ffmpeg</b>, dann sieht Claude Standbilder aus deinen Videos und schreibt deutlich passendere Texte.</div>';
   $("#setupHint").innerHTML = h;
   $("#reports").innerHTML = S.reports.length ? S.reports.map(r=>`<div><a href="/berichte/${r}" target="_blank">${r.replace(".html","").replace("wochenbericht-","Wochenbericht vom ")}</a></div>`).join("") : '<div class="mute">Noch keine Wochenberichte.</div>';
 }

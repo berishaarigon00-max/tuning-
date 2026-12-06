@@ -3,4 +3,9 @@
 Plattformen: TikTok, Instagram, YouTube, Facebook-Seite.
 """
 
-__version__ = "0.2.0"
+import sys
+
+__version__ = "0.3.0"
+
+# Läuft die Zentrale in der Android-App? (Python dort bringt sys.getandroidapilevel mit)
+ANDROID = hasattr(sys, "getandroidapilevel")

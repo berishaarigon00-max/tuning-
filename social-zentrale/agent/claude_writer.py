@@ -11,7 +11,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import anthropic
+try:
+    import anthropic
+except ImportError:  # z. B. in der Android-App: API-Modus nicht verfügbar
+    anthropic = None
 
 MODELS = {
     "claude-opus-5-5": "Claude Opus 5.5 – beste Qualität (≈ 1–4 Cent pro Beitrag)",
@@ -87,6 +90,8 @@ class WriterError(Exception):
 
 def make_client(settings: dict) -> anthropic.Anthropic:
     """API-Schlüssel aus den Einstellungen, sonst ANTHROPIC_API_KEY bzw. `ant auth login`."""
+    if anthropic is None:
+        raise WriterError("Die Claude-API ist in dieser Version nicht verfügbar – wähle „Selbst schreiben“.")
     key = settings.get("anthropic_api_key") or None
     return anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
 

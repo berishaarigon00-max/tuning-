@@ -119,6 +119,17 @@ class ShotTest {
     @Test fun notificationCenterEmptyAndFull() {
         open(NotificationCenterActivity::class.java).also { shot(it.get(), "20_mitteilungen_ohne_zugriff", true) }.pause().stop().destroy()
 
+        installFakeNotifications()
+        val c = open(NotificationCenterActivity::class.java)
+        val a = c.get()
+        shot(a, "21_mitteilungen", true)
+        tap(a, "Instagram")  // Stapel aufklappen
+        shot(a, "22_mitteilungen_aufgeklappt", true)
+        tap(a, "Antworten"); shot(a, "23_mitteilungen_antworten", true)
+        c.pause().stop().destroy()
+    }
+
+    private fun installFakeNotifications() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val pi = PendingIntent.getActivity(app, 0, Intent(app, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         fun n(pkg: String, id: Int, title: String, text: String, ago: Long, reply: Boolean = false): StatusBarNotification {
@@ -139,13 +150,41 @@ class ShotTest {
         )
         BadgeService.instance = object : BadgeService() { override fun getActiveNotifications() = fake.toTypedArray() }
         BadgeService.connected = true
-        val c = open(NotificationCenterActivity::class.java)
-        val a = c.get()
-        shot(a, "21_mitteilungen", true)
-        tap(a, "Instagram")  // Stapel aufklappen
-        shot(a, "22_mitteilungen_aufgeklappt", true)
-        tap(a, "Antworten"); shot(a, "23_mitteilungen_antworten", true)
+    }
+
+    @Test fun lockScreen() {
+        open(LockScreenActivity::class.java).also { shot(it.get(), "50_sperrbildschirm_leer", true) }.pause().stop().destroy()
+        installFakeNotifications()
+        val c = open(LockScreenActivity::class.java)
+        shot(c.get(), "51_sperrbildschirm", true)
+        // Zurück-Taste darf den Sperrbildschirm nicht schließen
+        @Suppress("DEPRECATION") c.get().onBackPressed()
+        assertTrue(!c.get().isFinishing)
         c.pause().stop().destroy()
+    }
+
+    @Test fun lockAndNavSettings() {
+        val c = open(SettingsActivity::class.java)
+        val a = c.get()
+        tap(a, "Sperrbildschirm"); shot(a, "52_einst_sperrbildschirm", false)
+        a.onBackPressed(); idle()
+        tap(a, "Navigationsleiste"); shot(a, "53_einst_navigationsleiste", false)
+        c.pause().stop().destroy()
+    }
+
+    /** Bildschirm aus → Sperrbildschirm wird gestartet, aber nicht während eines Telefonats. */
+    @Test fun screenOffStartsLockScreen() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("launcher", 0).edit().putBoolean("lock_screen", true).putBoolean("nav_pill", true).commit()
+        val svc = Robolectric.setupService(EdgeService::class.java)
+        val m = EdgeService::class.java.getDeclaredMethod("onServiceConnected"); m.isAccessible = true; m.invoke(svc)
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF)); idle()
+        val started = shadowOf(app).nextStartedActivity
+        assertTrue("Sperrbildschirm nicht gestartet", started?.component?.className == LockScreenActivity::class.java.name)
+        app.getSystemService(android.media.AudioManager::class.java).mode = android.media.AudioManager.MODE_IN_CALL
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF)); idle()
+        assertTrue("darf im Telefonat nicht starten", shadowOf(app).nextStartedActivity == null)
+        svc.onDestroy()
     }
 
     @Test fun launcherHome() {

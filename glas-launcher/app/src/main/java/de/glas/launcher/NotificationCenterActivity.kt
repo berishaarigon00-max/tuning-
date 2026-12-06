@@ -35,7 +35,11 @@ import android.widget.Toast
 import kotlin.math.abs
 
 /** Mitteilungsfeld: große Uhr, Musik, Mitteilungen pro App gestapelt, wischen zum Entfernen, direkt antworten. */
-class NotificationCenterActivity : Activity() {
+open class NotificationCenterActivity : Activity() {
+    /** true = Sperrbildschirm-Variante (LockScreenActivity). */
+    protected open val lockMode = false
+    private lateinit var frame: FrameLayout
+    private var lockGlyph: GlyphView? = null
     private lateinit var scroll: ScrollView
     private lateinit var col: LinearLayout
     private lateinit var listBox: LinearLayout
@@ -48,7 +52,10 @@ class NotificationCenterActivity : Activity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Glass.blurWindow(this, 0.35f)
+        if (lockMode) {
+            setShowWhenLocked(true)
+            window.setDecorFitsSystemWindows(false)
+        } else Glass.blurWindow(this, 0.35f)
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         scroll = object : ScrollView(this) {
             override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
@@ -57,16 +64,23 @@ class NotificationCenterActivity : Activity() {
             }
             override fun onTouchEvent(e: MotionEvent): Boolean {
                 // Am Ende nach oben wischen → schließen
-                if (e.actionMasked == MotionEvent.ACTION_UP && !canScrollVertically(1) && downY - e.rawY > 140.dp) { finish(); return true }
+                if (e.actionMasked == MotionEvent.ACTION_UP && !canScrollVertically(1) && downY - e.rawY > 140.dp) { close(); return true }
                 return super.onTouchEvent(e)
             }
-        }.apply { isVerticalScrollBarEnabled = false; isFillViewport = true }
-        col = Ui.vbox(this).apply { isClickable = true; setOnClickListener { finish() } }
+        }.apply { isVerticalScrollBarEnabled = false; isFillViewport = true; tag = "lockscroll" }
+        col = Ui.vbox(this).apply { isClickable = true; setOnClickListener { if (!lockMode) finish() } }
         scroll.addView(col, FrameLayout.LayoutParams(-1, -1))
-        setContentView(scroll)
+        frame = FrameLayout(this)
+        if (lockMode) frame.setBackgroundColor(0x33000000)
+        frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        setContentView(frame)
         scroll.setOnApplyWindowInsetsListener { _, ins ->
             val b = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            col.setPadding(14.dp, b.top + 36.dp, 14.dp, b.bottom + 40.dp); ins
+            col.setPadding(14.dp, b.top + (if (lockMode) 18.dp else 36.dp), 14.dp, b.bottom + (if (lockMode) 150.dp else 40.dp)); ins
+        }
+        if (lockMode) {
+            lockGlyph = GlyphView(this, "lockclosed", Color.WHITE)
+            col.addView(lockGlyph, Ui.llp(-1, 22.dp, b = 10.dp))
         }
 
         // Uhr & Datum
@@ -77,22 +91,43 @@ class NotificationCenterActivity : Activity() {
         }, Ui.llp(-1, -2))
         col.addView(TextClock(this).apply {
             format24Hour = "H:mm"; format12Hour = "h:mm"
-            textSize = 92f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
+            textSize = if (lockMode) 112f else 92f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 700, false)
             letterSpacing = -0.02f
         }, Ui.llp(-1, -2, b = 18.dp))
+        if (lockMode) col.addView(LockExtras.widgets(this), Ui.llp(-1, -2, b = 22.dp))
         listBox = Ui.vbox(this)
+        if (lockMode) col.addView(View(this), Ui.llp(-1, 0, 1f)) // Mitteilungen nach unten schieben
         col.addView(listBox, Ui.llp(-1, -2))
+        if (lockMode) LockExtras.bottomBar(this, frame) { close() }
 
         col.alpha = 0f; col.translationY = (-80).dp.toFloat()
         col.animate().alpha(1f).translationY(0f).setDuration(320)
             .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0.9f, 0.3f, 1f)).start()
     }
 
-    override fun onResume() { super.onResume(); BadgeService.listeners += listener; render() }
+    override fun onResume() {
+        super.onResume(); BadgeService.listeners += listener; render()
+        lockGlyph?.set(if (getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) "lockclosed" else "lockopen", Color.WHITE)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (!lockMode) super.onBackPressed() }
+
+    /** Schließen; auf dem Sperrbildschirm erst entsperren (PIN/Fingerabdruck von Android). */
+    protected fun close() { if (lockMode) unlockThen { finish() } else finish() }
+
+    protected fun unlockThen(action: () -> Unit) {
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (!lockMode || !km.isKeyguardLocked) { action(); return }
+        km.requestDismissKeyguard(this, object : android.app.KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() { action() }
+        })
+    }
     override fun onPause() { BadgeService.listeners -= listener; super.onPause() }
     override fun finish() {
         super.finish()
+        if (lockMode) { @Suppress("DEPRECATION") overridePendingTransition(0, R.anim.slide_up_out); return }
         if (android.os.Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, android.R.anim.fade_out)
         else @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out)
     }
@@ -102,6 +137,7 @@ class NotificationCenterActivity : Activity() {
         listBox.removeAllViews()
         mediaCard()?.let { listBox.addView(it, Ui.llp(-1, -2, b = 12.dp)) }
         val svc = BadgeService.instance
+        if (svc == null && lockMode) return
         if (svc == null) {
             listBox.addView(infoCard("Mitteilungen anzeigen",
                 "Erlaube Glas den Mitteilungszugriff, damit deine Mitteilungen hier erscheinen.", "Erlauben") {
@@ -111,15 +147,18 @@ class NotificationCenterActivity : Activity() {
         }
         val all = svc.visible()
         if (all.isEmpty()) {
+            if (lockMode) return
             listBox.addView(Ui.text(this, "Keine älteren Mitteilungen", 15f, Ui.TEXT2, 500).apply { gravity = Gravity.CENTER },
                 Ui.llp(-1, -2, t = 40.dp))
             return
         }
         // Kopf: "Mitteilungen" + Alle löschen
         val head = Ui.hbox(this).apply { setPadding(6.dp, 0, 0, 0) }
-        head.addView(Ui.text(this, "Mitteilungszentrale", 20f, weight = 700), Ui.llp(0, -2, 1f))
-        head.addView(pill("Alle löschen") { confirmClearAll(svc, all) })
-        listBox.addView(head, Ui.llp(-1, -2, b = 10.dp))
+        if (!lockMode) {
+            head.addView(Ui.text(this, "Mitteilungszentrale", 20f, weight = 700), Ui.llp(0, -2, 1f))
+            head.addView(pill("Alle löschen") { confirmClearAll(svc, all) })
+            listBox.addView(head, Ui.llp(-1, -2, b = 10.dp))
+        }
 
         val groups = LinkedHashMap<String, MutableList<StatusBarNotification>>()
         for (s in all) groups.getOrPut(s.packageName) { mutableListOf() } += s
@@ -271,7 +310,7 @@ class NotificationCenterActivity : Activity() {
         return outer
     }
 
-    private fun open(s: StatusBarNotification) {
+    private fun open(s: StatusBarNotification) = unlockThen {
         val pi = s.notification.contentIntent
         if (pi == null) { Apps.list.firstOrNull { it.pkg == s.packageName }?.let { Apps.launch(it.key, null) } }
         else send(pi, null)
@@ -346,7 +385,7 @@ class NotificationCenterActivity : Activity() {
         btn(if (playing) "pause" else "play") { if (playing) ctl.transportControls.pause() else ctl.transportControls.play() }
         btn("next") { ctl.transportControls.skipToNext() }
         c.addView(row, Ui.llp(-1, -2, t = 6.dp))
-        c.setOnClickListener { ctl.sessionActivity?.let { launch(this, it); finish() } }
+        c.setOnClickListener { ctl.sessionActivity?.let { pi -> unlockThen { launch(this, pi); finish() } } }
         return c
     }
 

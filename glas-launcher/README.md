@@ -77,3 +77,14 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
   - Passt sich an den hellen bzw. dunklen Modus an.
 - **Glas-Bedienungshilfe (optional):** Damit öffnen sich Mitteilungen (oben links) und Kontrollzentrum (oben rechts) aus jeder App. Sie macht außerdem Sperren, Bildschirmfoto und das Ein/Aus-Menü möglich.
   - Hinweis für Apps, die nicht aus dem Play Store kommen: App-Info → ⋮ → „Eingeschränkte Einstellungen zulassen“.
+
+## Neu in Version 1.3
+
+- **Glas-Sperrbildschirm** (Einstellungen → Sperrbildschirm), braucht die Glas-Bedienungshilfe.
+  - Große Uhr, Datum, Akku-Ring, nächster Wecker und Mitteilungen.
+  - Taschenlampe und Kamera unten, zum Auslösen lang drücken.
+  - Nach oben wischen öffnet. Liegt über dem Samsung-Sperrbildschirm, PIN und Fingerabdruck bleiben beim System.
+  - Erscheint nicht während Telefonaten.
+- **Home-Balken** (Einstellungen → Navigationsleiste): ein schmaler Balken statt der Tasten. Die Gesten kommen von Samsung („Wischgesten“, „Gestenhinweis“ aus).
+- **Darstellung**: Symbol-Stile Standard, Dunkel, Klar und Getönt sowie ein Glas-Regler von klar bis getönt.
+- **Kontrollzentrum** mit senkrechten Seiten: Favoriten, Musik und Verbindungen.

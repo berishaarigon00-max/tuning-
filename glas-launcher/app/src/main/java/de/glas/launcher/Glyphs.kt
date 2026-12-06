@@ -121,6 +121,7 @@ object Glyphs {
             "mic" -> { rr(9f, 3f, 15f, 14f, 3f); arc(12f, 11f, 6.5f, 0f, 180f); line(12f, 17.5f, 12f, 21f) }
             "card" -> { rr(3f, 6f, 21f, 18f, 2.5f); line(3f, 10f, 21f, 10f); line(6.5f, 14.5f, 10f, 14.5f) }
             "qr" -> { rr(4f, 4f, 10f, 10f, 1.5f); rr(14f, 4f, 20f, 10f, 1.5f); rr(4f, 14f, 10f, 20f, 1.5f); rr(14f, 14f, 16f, 16f, 0.5f, fi); rr(18f, 18f, 20f, 20f, 0.5f, fi) }
+            "lockopen" -> { rr(5.5f, 10.5f, 18.5f, 20.5f, 2.5f, fi); arc(16f, 7f, 4f, 180f, 180f); line(12f, 7f, 12f, 10.5f); line(20f, 7f, 20f, 8.5f) }
             "power" -> { arc(12f, 13f, 7.5f, -60f, 300f); line(12f, 3.5f, 12f, 11f) }
             "focus" -> { val a = Path().apply { addCircle(12f * s, 12f * s, 8.5f * s, Path.Direction.CW) }
                 a.op(Path().apply { addCircle(16.5f * s, 8f * s, 7f * s, Path.Direction.CW) }, Path.Op.DIFFERENCE); c.drawPath(a, fi) }

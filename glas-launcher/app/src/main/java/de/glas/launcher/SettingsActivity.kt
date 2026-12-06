@@ -329,6 +329,10 @@ class SettingsActivity : Activity() {
             nav("Darstellung & Glas", 0xFF0A84FF.toInt() to "contrast", styleName(Look.iconStyle)) { push("Darstellung") { lookPage() } }
             nav("Home-Bildschirm & App-Mediathek", 0xFF5856D6.toInt() to "grid") { push("Home-Bildschirm") { homePage() } }
             nav("Bedienungshilfen", 0xFF007AFF.toInt() to "person") { push("Bedienungshilfen") { accessibilityPage() } }
+            nav("Sperrbildschirm", 0xFF5856D6.toInt() to "lockclosed", if (prefs.getBoolean("lock_screen", false)) "An" else "Aus") {
+                push("Sperrbildschirm") { lockPage() } }
+            nav("Navigationsleiste", 0xFF8E8E93.toInt() to "chevdown", if (prefs.getBoolean("nav_pill", false)) "Balken" else null) {
+                push("Navigationsleiste") { navPage() } }
             nav("Hintergrundbild", 0xFF32ADE6.toInt() to "photo") { wallpaper() }
             nav("Suche", 0xFF8E8E93.toInt() to "search") { startActivity(Intent(this@SettingsActivity, SpotlightActivity::class.java)) }
         }
@@ -350,6 +354,8 @@ class SettingsActivity : Activity() {
         Triple("Steuerelemente anpassen", "Kontrollzentrum", { push("Kontrollzentrum") { controlCenterPage() } }),
         Triple("Symbol-Stil (Dunkel, Klar, Getönt)", "Darstellung", { push("Darstellung") { lookPage() } }),
         Triple("Glas-Deckkraft / Transparenz", "Darstellung", { push("Darstellung") { lookPage() } }),
+        Triple("Sperrbildschirm", "Einstellungen", { push("Sperrbildschirm") { lockPage() } }),
+        Triple("Navigationsleiste / Home-Balken", "Einstellungen", { push("Navigationsleiste") { navPage() } }),
         Triple("Raster / Symbolgröße", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
         Triple("Neue Apps hinzufügen", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
         Triple("Anordnung zurücksetzen", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
@@ -515,6 +521,55 @@ class SettingsActivity : Activity() {
             r.addView(Ui.text(this@SettingsActivity, "Getönt", 15f, TXT2))
             custom(r)
         }
+    }
+
+    private fun Page.lockPage() {
+        val edge = EdgeService.enabled(this@SettingsActivity)
+        text("Große Uhr, Datum, kleine Widgets (Akku, Wecker), deine Mitteilungen unten sowie Taschenlampe und Kamera. Zum Öffnen nach oben wischen.")
+        group(footer = "Der Glas-Sperrbildschirm liegt über dem Samsung-Sperrbildschirm. Beim Hochwischen fragt Android wie gewohnt nach PIN, Muster oder Fingerabdruck – deine Sicherheit bleibt beim System. " +
+            "Entsperrst du schon vorher mit Fingerabdruck oder Gesicht, zeigt das Schloss oben „offen“ und ein Wisch genügt.") {
+            toggle("Glas-Sperrbildschirm", 0xFF5856D6.toInt() to "lockclosed", key = "lock_screen", def = false,
+                sub = if (edge) null else "Braucht die Glas-Bedienungshilfe") { on ->
+                if (on && !edge) { Toast.makeText(this@SettingsActivity, "Bitte zuerst die Glas-Bedienungshilfe einschalten", Toast.LENGTH_LONG).show()
+                    sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            }
+            nav("Vorschau ansehen", 0xFF007AFF.toInt() to "photo") {
+                startActivity(Intent(this@SettingsActivity, LockScreenActivity::class.java)) }
+        }
+        if (!edge) group {
+            perm("Glas-Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Nötig, damit der Sperrbildschirm beim Einschalten erscheint", false) {
+                sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        }
+        group("Tipps", "Damit unter dem Glas-Sperrbildschirm nichts doppelt erscheint, kannst du bei Samsung die Mitteilungen auf dem Sperrbildschirm auf „Nur Symbole“ stellen. " +
+            "Das Hintergrundbild ist dein normales Startbildschirm-Hintergrundbild.") {
+            nav("Samsung-Sperrbildschirm") { sys("android.settings.LOCK_SCREEN_SETTINGS", Settings.ACTION_SECURITY_SETTINGS) }
+            nav("Hintergrundbild ändern") { wallpaper() }
+        }
+    }
+
+    private fun Page.navPage() {
+        val edge = EdgeService.enabled(this@SettingsActivity)
+        text("Statt Tasten unten ein schmaler Balken: nach oben wischen = Startbildschirm, nach oben wischen und halten = offene Apps, am Balken seitlich wischen = zur vorigen App.")
+        group("So geht's", "1. Samsung-Einstellungen → Anzeige → Navigationsleiste → „Wischgesten“ wählen.\n" +
+            "2. Dort „Gestenhinweis“ ausschalten (sonst siehst du zwei Balken).\n" +
+            "3. Hier „Glas-Home-Balken“ einschalten.\nDie Gesten selbst kommen von Samsung und funktionieren dadurch in jeder App zuverlässig.") {
+            nav("1. Samsung-Navigationsleiste öffnen", 0xFF8E8E93.toInt() to "gear") { openNavSettings() }
+            toggle("3. Glas-Home-Balken", 0xFF636366.toInt() to "chevdown", key = "nav_pill", def = false,
+                sub = if (edge) null else "Braucht die Glas-Bedienungshilfe") { on ->
+                if (on && !edge) { Toast.makeText(this@SettingsActivity, "Bitte zuerst die Glas-Bedienungshilfe einschalten", Toast.LENGTH_LONG).show()
+                    sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            }
+        }
+    }
+
+    private fun openNavSettings() {
+        val tries = listOf(
+            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$NavigationBarSettingsActivity"),
+            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$NavigationModeSettingsActivity"),
+            Intent("android.settings.NAVIGATION_MODE_SETTINGS"),
+            Intent(Settings.ACTION_DISPLAY_SETTINGS),
+        )
+        for (i in tries) try { startActivity(i); return } catch (_: Exception) {}
     }
 
     private fun Page.controlCenterPage() {

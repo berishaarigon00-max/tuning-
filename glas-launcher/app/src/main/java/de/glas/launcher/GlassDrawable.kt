@@ -19,12 +19,13 @@ class GlassDrawable(private val radius: Float, private val tint: Int, private va
     private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f.dp }
     private val r = RectF()
+    private var sheenFor = -1f
 
     private fun rad() = if (radius < 0) minOf(bounds.width(), bounds.height()) / 2f else radius
 
     override fun onBoundsChange(b: android.graphics.Rect) {
+        sheenFor = -1f
         val h = b.height().toFloat(); val w = b.width().toFloat()
-        sheen.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.top + h * 0.5f, 0x26FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         val a = edgeAlpha shl 24
         edge.shader = LinearGradient(b.left.toFloat(), b.top.toFloat(), b.left + w, b.top + h,
             intArrayOf(a or 0xFFFFFF, 0x10FFFFFF, 0x08FFFFFF, (edgeAlpha * 2 / 3 shl 24) or 0xFFFFFF),
@@ -33,7 +34,9 @@ class GlassDrawable(private val radius: Float, private val tint: Int, private va
 
     override fun draw(c: Canvas) {
         val rr = rad()
-        r.set(bounds); fill.color = tint
+        if (sheenFor != Look.glass) { sheenFor = Look.glass
+            sheen.shader = LinearGradient(0f, bounds.top.toFloat(), 0f, bounds.top + bounds.height() * 0.5f, (Look.sheenAlpha() shl 24) or 0xFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP) }
+        r.set(bounds); fill.color = if (tint ushr 24 >= 0xE0) tint else Look.glassTint(tint)
         c.drawRoundRect(r, rr, rr, fill)
         c.drawRoundRect(r, rr, rr, sheen)
         r.inset(0.6f.dp, 0.6f.dp)

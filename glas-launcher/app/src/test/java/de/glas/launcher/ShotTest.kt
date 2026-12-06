@@ -1,0 +1,168 @@
+package de.glas.launcher
+
+import android.app.Activity
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.os.Looper
+import android.os.Process
+import android.service.notification.StatusBarNotification
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ScrollView
+import android.widget.TextView
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+
+/** Öffnet alle Bildschirme, tippt sich durch und speichert Bilder nach build/shots. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = GlasApp::class, qualifiers = "w360dp-h780dp-xxhdpi")
+class ShotTest {
+    private val out = File("build/shots").apply { mkdirs() }
+
+    @After fun reset() { BadgeService.instance = null; BadgeService.connected = false; Look.setIconStyle(org.robolectric.RuntimeEnvironment.getApplication(), Look.STYLE_DEFAULT) }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+
+    /** Bildschirm auf einem Beispiel-Hintergrund (Verlauf) abfotografieren. */
+    private fun shot(a: Activity, name: String, wallpaper: Boolean) {
+        idle()
+        val v = a.window.decorView
+        assertTrue("$name hat keine Größe", v.width > 0 && v.height > 0)
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        if (wallpaper) c.drawRect(0f, 0f, v.width.toFloat(), v.height.toFloat(), Paint().apply {
+            shader = LinearGradient(0f, 0f, v.width * 0.6f, v.height.toFloat(),
+                intArrayOf(0xFF1D2B64.toInt(), 0xFF7B3FA0.toInt(), 0xFFE9745A.toInt()), null, Shader.TileMode.CLAMP)
+        })
+        if (wallpaper) c.drawColor(0x55000000) // Abdunkelung wie hinter dem unscharfen Fenster
+        v.draw(c)
+        File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun all(v: View, out: MutableList<View> = mutableListOf()): List<View> {
+        out += v; if (v is ViewGroup) for (i in 0 until v.childCount) all(v.getChildAt(i), out); return out
+    }
+
+    /** Zeile mit diesem Text antippen (nächster anklickbarer Vorfahre). */
+    private fun tap(a: Activity, text: String) {
+        val tv = all(a.window.decorView).filterIsInstance<TextView>().first { it.text.toString() == text && it.isShown }
+        var p: View? = tv
+        while (p != null && !p.hasOnClickListeners()) p = p.parent as? View
+        requireNotNull(p) { "nichts anklickbar bei „$text“" }.performClick()
+        idle()
+    }
+
+    private fun <T : Activity> open(c: Class<T>, i: Intent = Intent()): ActivityController<T> =
+        Robolectric.buildActivity(c, i).setup().also { idle() }
+
+    @Test fun settingsScreens() {
+        val c = open(SettingsActivity::class.java)
+        val a = c.get()
+        shot(a, "01_einstellungen", false)
+        tap(a, "Darstellung & Glas"); shot(a, "02_darstellung", false)
+        tap(a, "Getönt"); shot(a, "03_darstellung_getoent", false)
+        a.onBackPressed(); idle()
+        tap(a, "Kontrollzentrum"); shot(a, "04_einst_kontrollzentrum", false)
+        a.onBackPressed(); idle()
+        tap(a, "Bedienungshilfen"); shot(a, "05_einst_bedienungshilfen", false)
+        a.onBackPressed(); idle()
+        tap(a, "Einrichtung abschließen"); shot(a, "06_einrichtung", false)
+        a.onBackPressed(); idle()
+        // Suche
+        val search = all(a.window.decorView).filterIsInstance<android.widget.EditText>().first()
+        search.setText("glas"); idle(); shot(a, "07_suche", false)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun controlCenterScreens() {
+        val c = open(ControlCenterActivity::class.java)
+        val a = c.get()
+        shot(a, "10_kontrollzentrum", true)
+        val scroll = all(a.window.decorView).filterIsInstance<ScrollView>().first()
+        val pages = (scroll.getChildAt(0) as ViewGroup)
+        scroll.scrollTo(0, pages.getChildAt(1).top); shot(a, "11_kz_musik", true)
+        scroll.scrollTo(0, pages.getChildAt(2).top); shot(a, "12_kz_verbindungen", true)
+        scroll.scrollTo(0, 0); idle()
+        // Bearbeiten: "+" ist die erste anklickbare Schaltfläche oben links
+        val plus = all(a.window.decorView).first { it.contentDescription == null && it.hasOnClickListeners() && it.width in 1..(40 * a.resources.displayMetrics.density).toInt() }
+        plus.performClick(); shot(a, "13_kz_bearbeiten", true)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun controlCenterGlassLevels() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        Look.setGlass(app, 0f)
+        open(ControlCenterActivity::class.java).also { shot(it.get(), "14_kz_glas_klar", true) }.pause().stop().destroy()
+        Look.setGlass(app, 1f)
+        open(ControlCenterActivity::class.java).also { shot(it.get(), "15_kz_glas_getoent", true) }.pause().stop().destroy()
+        Look.setGlass(app, 0.5f)
+    }
+
+    @Test fun notificationCenterEmptyAndFull() {
+        open(NotificationCenterActivity::class.java).also { shot(it.get(), "20_mitteilungen_ohne_zugriff", true) }.pause().stop().destroy()
+
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val pi = PendingIntent.getActivity(app, 0, Intent(app, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        fun n(pkg: String, id: Int, title: String, text: String, ago: Long, reply: Boolean = false): StatusBarNotification {
+            val b = Notification.Builder(app, "x").setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentIntent(pi)
+            if (reply) b.addAction(Notification.Action.Builder(null, "Antworten", pi)
+                .addRemoteInput(RemoteInput.Builder("txt").setLabel("Antworten …").build()).build())
+                .addAction(Notification.Action.Builder(null, "Als gelesen markieren", pi).build())
+            @Suppress("DEPRECATION")
+            return StatusBarNotification(pkg, pkg, id, null, 0, 0, 0, b.build(), Process.myUserHandle(), System.currentTimeMillis() - ago)
+        }
+        val fake = listOf(
+            n("com.whatsapp", 1, "Lena", "Kommst du heute Abend auch? 🙂", 60_000, reply = true),
+            n("com.instagram.android", 2, "Instagram", "max_mustermann hat deinen Beitrag kommentiert", 5 * 60_000),
+            n("com.instagram.android", 3, "Instagram", "3 neue Follower", 20 * 60_000),
+            n("com.instagram.android", 4, "Instagram", "Neue Story von sara", 40 * 60_000),
+            n("com.google.android.gm", 5, "Paket unterwegs", "Deine Bestellung kommt morgen zwischen 10 und 14 Uhr.", 2 * 3600_000),
+        )
+        BadgeService.instance = object : BadgeService() { override fun getActiveNotifications() = fake.toTypedArray() }
+        BadgeService.connected = true
+        val c = open(NotificationCenterActivity::class.java)
+        val a = c.get()
+        shot(a, "21_mitteilungen", true)
+        tap(a, "Instagram")  // Stapel aufklappen
+        shot(a, "22_mitteilungen_aufgeklappt", true)
+        tap(a, "Antworten"); shot(a, "23_mitteilungen_antworten", true)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun launcherHome() {
+        val c = open(LauncherActivity::class.java)
+        shot(c.get(), "30_home", true)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun iconStyles() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val d = app.packageManager.getDefaultActivityIcon()
+        val sz = 180
+        val sheet = Bitmap.createBitmap(sz * 4 + 50, sz + 20, Bitmap.Config.ARGB_8888)
+        val c = Canvas(sheet); c.drawColor(0xFF5A4A8A.toInt())
+        listOf(Look.STYLE_DEFAULT, Look.STYLE_DARK, Look.STYLE_CLEAR, Look.STYLE_TINTED).forEachIndexed { i, s ->
+            c.drawBitmap(IconFactory.render(d, sz, s, Look.TINTS[0]), 10f + i * (sz + 10), 10f, null)
+        }
+        File(out, "40_symbol_stile.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

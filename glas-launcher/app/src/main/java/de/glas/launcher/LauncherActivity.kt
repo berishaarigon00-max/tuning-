@@ -115,11 +115,18 @@ class LauncherActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        invalidateAll(root)
         val oldCols = cols
         readSettings()
         if (oldCols != cols && layoutReady) { homeCells.clear(); applyInsets(); layout.clean(cap); rebuildPages(); save() }
         today.refresh()
         refreshIcons()
+    }
+
+    /** Glas-Deckkraft kann sich in den Einstellungen geändert haben → alles neu zeichnen. */
+    private fun invalidateAll(v: View) {
+        v.invalidate()
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) invalidateAll(v.getChildAt(i))
     }
 
     // ---------- Aufbau ----------

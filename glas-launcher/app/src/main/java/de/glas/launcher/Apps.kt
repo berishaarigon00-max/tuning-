@@ -64,6 +64,9 @@ object Apps {
         reload()
     }
 
+    /** Symbol-Stil geändert: alle Symbole neu zeichnen. */
+    fun restyle() { synchronized(iconCache) { iconCache.clear() }; reload() }
+
     fun reload() = exec.execute {
         val l = load()
         main.post {
@@ -86,7 +89,7 @@ object Apps {
                 val icon = synchronized(iconCache) { iconCache[key] } ?: run {
                     var d = info.getIcon(0)
                     if (user != me) d = ctx.packageManager.getUserBadgedIcon(d, user)
-                    IconFactory.render(d, iconPx).also { synchronized(iconCache) { iconCache[key] = it } }
+                    IconFactory.render(d, iconPx, Look.iconStyle, Look.tint).also { synchronized(iconCache) { iconCache[key] = it } }
                 }
                 val ai = info.applicationInfo
                 out += AppInfo(key, info.label.toString().trim(), info.componentName.packageName, info.componentName, user,

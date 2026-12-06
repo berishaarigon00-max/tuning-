@@ -36,6 +36,9 @@ import android.widget.Toast
 class ControlCenterActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var grid: FrameLayout
+    private lateinit var pagesBox: android.widget.LinearLayout
+    private lateinit var indicator: android.widget.LinearLayout
+    private val pageUpdaters = mutableListOf<() -> Unit>()
     private val updaters = mutableListOf<() -> Unit>()
     private var media: MediaController? = null
     private var editing = false
@@ -51,24 +54,65 @@ class ControlCenterActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Glass.blurWindow(this, 0.5f)
+        val screenH = resources.displayMetrics.heightPixels
         scroll = object : ScrollView(this) {
-            // Nach oben wischen, wenn ganz oben → schließen (wie das Wegschieben des Kontrollzentrums)
+            private var flung = false
             override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) downY = e.rawY
                 return super.onInterceptTouchEvent(e)
             }
             override fun onTouchEvent(e: MotionEvent): Boolean {
+                // Auf der letzten Seite nach oben wischen → schließen
                 if (e.actionMasked == MotionEvent.ACTION_UP && !canScrollVertically(1) && downY - e.rawY > 120.dp && !editing) { finish(); return true }
-                return super.onTouchEvent(e)
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) flung = false
+                val r = super.onTouchEvent(e)
+                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) post { if (!flung) snap(0) }
+                return r
             }
+            override fun fling(velocityY: Int) {
+                flung = true
+                // innerhalb einer langen ersten Seite normal scrollen, sonst seitenweise einrasten
+                val tops = pageTops()
+                val firstEnd = tops.getOrElse(1) { 0 } - height
+                if (scrollY < firstEnd - 10 && velocityY > 0 || scrollY in 1 until firstEnd && velocityY < 0 && scrollY > 10) super.fling(velocityY)
+                else snap(velocityY)
+            }
+            fun snap(v: Int) {
+                val tops = pageTops()
+                val firstEnd = tops.getOrElse(1) { 0 } - height
+                if (v == 0 && scrollY in 1 until firstEnd) return
+                val cur = tops.indexOfLast { it <= scrollY + height / 2 }.coerceAtLeast(0)
+                val target = when {
+                    v > 1500 -> tops.indexOfFirst { it > scrollY }.takeIf { it >= 0 } ?: cur
+                    v < -1500 -> tops.indexOfLast { it < scrollY }.takeIf { it >= 0 } ?: cur
+                    else -> cur
+                }
+                smoothScrollTo(0, tops[target])
+            }
+            override fun onScrollChanged(l: Int, t: Int, ol: Int, ot: Int) { super.onScrollChanged(l, t, ol, ot); updateIndicator() }
         }.apply { isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER }
-        grid = FrameLayout(this)
+        pagesBox = Ui.vbox(this)
+        grid = FrameLayout(this).apply { minimumHeight = screenH }
         grid.setOnClickListener { if (editing) setEditing(false) else finish() }
-        scroll.addView(grid, FrameLayout.LayoutParams(-1, -2))
-        setContentView(scroll)
+        pagesBox.addView(grid, android.widget.LinearLayout.LayoutParams(-1, -2))
+        pagesBox.addView(musicPage().apply { minimumHeight = screenH; setOnClickListener { finish() } }, android.widget.LinearLayout.LayoutParams(-1, -2))
+        pagesBox.addView(connectionsPage().apply { minimumHeight = screenH; setOnClickListener { finish() } }, android.widget.LinearLayout.LayoutParams(-1, -2))
+        scroll.addView(pagesBox, FrameLayout.LayoutParams(-1, -2))
+        val frame = FrameLayout(this)
+        frame.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        indicator = Ui.vbox(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        listOf("grid", "play", "wifi").forEachIndexed { i, g ->
+            indicator.addView(GlyphView(this, g, Color.WHITE).apply {
+                setOnClickListener { scroll.smoothScrollTo(0, pageTops()[i]) }
+                setPadding(2.dp, 2.dp, 2.dp, 2.dp)
+            }, Ui.llp(14.dp, 14.dp, t = 9.dp, b = 9.dp))
+        }
+        frame.addView(indicator, Ui.flp(18.dp, -2, Gravity.END or Gravity.CENTER_VERTICAL, r = 3.dp))
+        setContentView(frame)
         scroll.setOnApplyWindowInsetsListener { _, ins ->
             val bars = ins.getInsets(WindowInsets.Type.systemBars())
-            grid.setPadding(0, bars.top + 14.dp, 0, bars.bottom + 40.dp); ins
+            for (i in 0 until pagesBox.childCount) pagesBox.getChildAt(i).setPadding(0, bars.top + 14.dp, 0, bars.bottom + 40.dp)
+            ins
         }
         Controls.findTorch(this)
         try { getSystemService(CameraManager::class.java).registerTorchCallback(torchCb, null) } catch (_: Exception) {}
@@ -90,7 +134,17 @@ class ControlCenterActivity : Activity() {
         else @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out)
     }
 
-    private fun update() = updaters.forEach { it() }
+    private fun update() { updaters.forEach { it() }; pageUpdaters.forEach { it() }; updateIndicator() }
+
+    private fun pageTops(): List<Int> = (0 until pagesBox.childCount).map { pagesBox.getChildAt(it).top }
+
+    private fun updateIndicator() {
+        if (!::indicator.isInitialized) return
+        val tops = pageTops()
+        val cur = tops.indexOfLast { it <= scroll.scrollY + scroll.height / 2 }.coerceAtLeast(0)
+        for (i in 0 until indicator.childCount) indicator.getChildAt(i).alpha = if (i == cur) 1f else 0.35f
+        indicator.visibility = if (editing) View.GONE else View.VISIBLE
+    }
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
 
     // ---------- Raster: 4 Spalten ----------
@@ -277,26 +331,26 @@ class ControlCenterActivity : Activity() {
     // ---------- Musik (2×2) ----------
     private fun mediaTile(): View {
         val f = FrameLayout(this).apply {
-            background = Ui.glass(34f.dp, 0x30FFFFFF, 0x50FFFFFF); setPadding(18.dp, 18.dp, 18.dp, 12.dp); isClickable = true
+            background = Ui.glass(34f.dp, 0x30FFFFFF, 0x50FFFFFF); setPadding(16.dp, 14.dp, 16.dp, 6.dp); isClickable = true
         }
         val col = Ui.vbox(this)
         val art = ImageView(this).apply { clipToOutline = true; background = Ui.round(10f.dp, 0x40FFFFFF); scaleType = ImageView.ScaleType.CENTER_CROP }
-        val title = Ui.text(this, "Keine Wiedergabe", 15f, weight = 600).apply { maxLines = 2 }
+        val title = Ui.text(this, "Keine Wiedergabe", 15f, weight = 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         val artist = Ui.text(this, "", 13f, Ui.TEXT2).apply { maxLines = 1 }
         val row = Ui.hbox(this).apply { gravity = Gravity.CENTER }
         val play = GlyphView(this, "play", Color.WHITE)
         fun btn(g: GlyphView, click: () -> Unit) = row.addView(FrameLayout(this).apply {
-            addView(g, FrameLayout.LayoutParams(24.dp, 24.dp, Gravity.CENTER)); setOnClickListener { click(); postDelayed({ update() }, 300) }
+            addView(g, FrameLayout.LayoutParams(22.dp, 22.dp, Gravity.CENTER)); setOnClickListener { click(); postDelayed({ update() }, 300) }
             Ui.pressable(this)
-        }, Ui.llp(0, 44.dp, 1f))
+        }, Ui.llp(0, 36.dp, 1f))
         btn(GlyphView(this, "prev", Color.WHITE)) { media?.transportControls?.skipToPrevious() }
         btn(play) {
             val c = media ?: return@btn
             if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
         }
         btn(GlyphView(this, "next", Color.WHITE)) { media?.transportControls?.skipToNext() }
-        col.addView(art, Ui.llp(48.dp, 48.dp))
-        col.addView(title, Ui.llp(-1, -2, t = 10.dp))
+        col.addView(art, Ui.llp(36.dp, 36.dp))
+        col.addView(title, Ui.llp(-1, -2, t = 7.dp))
         col.addView(artist, Ui.llp(-1, -2, t = 2.dp))
         f.addView(col, Ui.flp(-1, -2))
         f.addView(row, Ui.flp(-1, -2, Gravity.BOTTOM))
@@ -310,8 +364,9 @@ class ControlCenterActivity : Activity() {
             } catch (e: SecurityException) { null }
             val md = media?.metadata
             if (media == null) {
-                title.text = if (BadgeService.connected) "Keine Wiedergabe" else "Musik: Mitteilungszugriff erlauben"
-                artist.text = ""; art.setImageDrawable(null)
+                title.text = if (BadgeService.connected) "Keine Wiedergabe" else "Musik"
+                artist.text = if (BadgeService.connected) "" else "Zugriff fehlt"
+                art.setImageDrawable(null)
             } else {
                 title.text = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Unbekannt"
                 artist.text = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
@@ -320,6 +375,102 @@ class ControlCenterActivity : Activity() {
             play.set(if (media?.playbackState?.state == PlaybackState.STATE_PLAYING) "pause" else "play", Color.WHITE)
         }
         return f
+    }
+
+    private fun pageTitle(t: String) = Ui.text(this, t, 22f, weight = 700)
+
+    /** Seite 2: großer Musik-Player mit Lautstärke. */
+    private fun musicPage(): android.widget.LinearLayout {
+        val pg = Ui.vbox(this).apply { isClickable = true }
+        pg.addView(pageTitle("Musik"), Ui.llp(-2, -2, l = pad, t = 30.dp, b = 16.dp))
+        val card = Ui.vbox(this).apply { background = Ui.glass(38f.dp, 0x30FFFFFF, 0x50FFFFFF); setPadding(22.dp, 22.dp, 22.dp, 18.dp); isClickable = true }
+        val art = ImageView(this).apply { clipToOutline = true; background = Ui.round(20f.dp, 0x40FFFFFF); scaleType = ImageView.ScaleType.CENTER_CROP }
+        val w = resources.displayMetrics.widthPixels - 2 * pad - 44.dp
+        card.addView(art, Ui.llp(-1, (w * 0.8f).toInt()))
+        val title = Ui.text(this, "Keine Wiedergabe", 20f, weight = 700).apply { maxLines = 1 }
+        val artist = Ui.text(this, "", 16f, Ui.TEXT2).apply { maxLines = 1 }
+        card.addView(title, Ui.llp(-1, -2, t = 18.dp)); card.addView(artist, Ui.llp(-1, -2, t = 3.dp))
+        val row = Ui.hbox(this).apply { gravity = Gravity.CENTER }
+        val play = GlyphView(this, "play", Color.WHITE)
+        fun btn(g: GlyphView, size: Int, click: () -> Unit) = row.addView(FrameLayout(this).apply {
+            addView(g, FrameLayout.LayoutParams(size, size, Gravity.CENTER)); setOnClickListener { click(); postDelayed({ update() }, 300) }; Ui.pressable(this)
+        }, Ui.llp(0, 64.dp, 1f))
+        btn(GlyphView(this, "prev", Color.WHITE), 30.dp) { media?.transportControls?.skipToPrevious() }
+        btn(play, 40.dp) { val c = media ?: return@btn
+            if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play() }
+        btn(GlyphView(this, "next", Color.WHITE), 30.dp) { media?.transportControls?.skipToNext() }
+        card.addView(row, Ui.llp(-1, -2, t = 10.dp))
+        val am = getSystemService(AudioManager::class.java)
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val vol = Ui.hbox(this)
+        vol.addView(GlyphView(this, "speaker", Ui.TEXT2), Ui.llp(18.dp, 18.dp))
+        val bar = android.widget.SeekBar(this).apply {
+            this.max = max; progress = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.WHITE); thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, user: Boolean) { if (user) am.setStreamVolume(AudioManager.STREAM_MUSIC, p, 0) }
+                override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
+                override fun onStopTrackingTouch(sb: android.widget.SeekBar) {}
+            })
+        }
+        vol.addView(bar, Ui.llp(0, -2, 1f, l = 6.dp))
+        card.addView(vol, Ui.llp(-1, -2, t = 8.dp))
+        card.setOnClickListener { media?.sessionActivity?.let { NotificationCenterActivity.launch(this, it); finish() } }
+        pg.addView(card, Ui.llp(-1, -2, l = pad, r = pad))
+        pageUpdaters += {
+            val md = media?.metadata
+            title.text = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: if (BadgeService.connected) "Keine Wiedergabe" else "Mitteilungszugriff erlauben"
+            artist.text = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
+            art.setImageBitmap(md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART))
+            play.set(if (media?.playbackState?.state == PlaybackState.STATE_PLAYING) "pause" else "play", Color.WHITE)
+        }
+        return pg
+    }
+
+    /** Seite 3: Verbindungen als große Kacheln mit Status. */
+    private fun connectionsPage(): android.widget.LinearLayout {
+        val pg = Ui.vbox(this).apply { isClickable = true }
+        pg.addView(pageTitle("Verbindungen"), Ui.llp(-2, -2, l = pad, t = 30.dp, b = 16.dp))
+        fun open(i: Intent) { try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { toast("Nicht verfügbar") } }
+        data class T(val name: String, val glyph: String, val color: Int, val on: () -> Boolean, val go: () -> Unit)
+        val tiles = listOf(
+            T("WLAN", "wifi", Ui.BLUE, { getSystemService(WifiManager::class.java).isWifiEnabled }) { open(Intent(Settings.Panel.ACTION_WIFI)) },
+            T("Bluetooth", "bluetooth", Ui.BLUE, { try { getSystemService(BluetoothManager::class.java).adapter?.isEnabled == true } catch (e: SecurityException) { false } }) {
+                open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+            T("Mobile Daten", "antenna", 0xFF30D158.toInt(), { try { Settings.Global.getInt(contentResolver, "mobile_data", 1) == 1 } catch (e: Exception) { true } }) {
+                open(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) },
+            T("Flugmodus", "plane", 0xFFFF9F0A.toInt(), { Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1 }) {
+                open(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) },
+            T("Hotspot", "hotspot", 0xFF30D158.toInt(), { false }) { open(Intent("android.settings.TETHER_SETTINGS")) },
+            T("NFC", "nfc", Ui.BLUE, { android.nfc.NfcAdapter.getDefaultAdapter(this)?.isEnabled == true }) { open(Intent(Settings.Panel.ACTION_NFC)) },
+            T("Standort", "location", Ui.BLUE, { getSystemService(android.location.LocationManager::class.java).isLocationEnabled }) {
+                open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+            T("Teilen", "send", Ui.BLUE, { false }) { open(Intent(Settings.ACTION_WIRELESS_SETTINGS)) },
+        )
+        var row: android.widget.LinearLayout? = null
+        tiles.forEachIndexed { i, t ->
+            if (i % 2 == 0) { row = Ui.hbox(this); pg.addView(row, Ui.llp(-1, 72.dp, l = pad, r = pad, b = gap)) }
+            val tile = Ui.hbox(this).apply { setPadding(10.dp, 0, 10.dp, 0); isClickable = true }
+            val ic = FrameLayout(this)
+            val g = GlyphView(this, t.glyph, Color.WHITE)
+            ic.addView(g, FrameLayout.LayoutParams(22.dp, 22.dp, Gravity.CENTER))
+            tile.addView(ic, Ui.llp(46.dp, 46.dp))
+            val tx = Ui.vbox(this)
+            val nm = Ui.text(this, t.name, 14f, weight = 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+            val st = Ui.text(this, "", 13f, Ui.TEXT2)
+            tx.addView(nm); tx.addView(st, Ui.llp(-2, -2, t = 2.dp))
+            tile.addView(tx, Ui.llp(0, -2, 1f, l = 10.dp))
+            tile.setOnClickListener { t.go() }
+            Ui.pressable(tile)
+            row!!.addView(tile, Ui.llp(0, -1, 1f, r = if (i % 2 == 0) gap / 2 else 0, l = if (i % 2 == 1) gap / 2 else 0))
+            pageUpdaters += {
+                val on = try { t.on() } catch (e: Exception) { false }
+                tile.background = Ui.glass(999f, 0x30FFFFFF, 0x50FFFFFF)
+                ic.background = Ui.glassCircle(if (on) t.color else 0x30FFFFFF)
+                st.text = if (on) "An" else "Aus"
+            }
+        }
+        return pg
     }
 
     private fun brightness(): Float {

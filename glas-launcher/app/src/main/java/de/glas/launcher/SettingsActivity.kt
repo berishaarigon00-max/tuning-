@@ -57,6 +57,7 @@ class SettingsActivity : Activity() {
     private val BLUE get() = if (dark) 0xFF0A84FF.toInt() else 0xFF007AFF.toInt()
 
     inner class PageEntry(val title: String, val root: Boolean, val build: Page.() -> Unit) {
+        var prevTitle = "Zurück"
         lateinit var view: FrameLayout
         var page: Page? = null
     }
@@ -64,8 +65,9 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
-        stage = FrameLayout(this).apply { setBackgroundColor(BG) }
+        stage = FrameLayout(this).apply { setBackgroundColor(BG); isFocusableInTouchMode = true; descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS }
         setContentView(stage)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         window.decorView.windowInsetsController?.setSystemBarsAppearance(
             if (dark) 0 else android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
@@ -88,10 +90,12 @@ class SettingsActivity : Activity() {
     private fun push(title: String, root: Boolean = false, build: Page.() -> Unit) {
         hideKeyboard()
         val e = PageEntry(title, root, build)
+        stack.lastOrNull()?.let { e.prevTitle = it.title }
         e.view = FrameLayout(this).apply { setBackgroundColor(BG); elevation = 8f.dp }
         stack.lastOrNull()?.view?.animate()?.translationX(-stage.width * 0.3f)?.setDuration(320)?.start()
         stage.addView(e.view, FrameLayout.LayoutParams(-1, -1))
         rebuild(e)
+        stage.requestFocus()
         if (stack.isNotEmpty()) {
             e.view.translationX = resources.displayMetrics.widthPixels.toFloat()
             e.view.animate().translationX(0f).setDuration(320).setInterpolator(android.view.animation.PathInterpolator(0.25f, 1f, 0.3f, 1f)).start()
@@ -140,7 +144,7 @@ class SettingsActivity : Activity() {
                 val back = Ui.hbox(this@SettingsActivity).apply {
                     setPadding(8.dp, 0, 12.dp, 0)
                     addView(Chevron(this@SettingsActivity, BLUE, left = true), Ui.llp(13.dp, 22.dp))
-                    val prev = stack.getOrNull(stack.indexOf(entry) - 1)?.title ?: "Zurück"
+                    val prev = entry.prevTitle
                     addView(Ui.text(this@SettingsActivity, prev, 17f, BLUE).apply { maxLines = 1 }, Ui.llp(-2, -2, l = 6.dp))
                     setOnClickListener { pop() }
                 }
@@ -322,6 +326,7 @@ class SettingsActivity : Activity() {
             nav("Allgemein", 0xFF8E8E93.toInt() to "gear") { push("Allgemein") { generalPage() } }
             nav("Kontrollzentrum", 0xFF8E8E93.toInt() to "grid") { push("Kontrollzentrum") { controlCenterPage() } }
             nav("Anzeige & Helligkeit", 0xFF007AFF.toInt() to "sun") { sys(Settings.ACTION_DISPLAY_SETTINGS) }
+            nav("Darstellung & Glas", 0xFF0A84FF.toInt() to "contrast", styleName(Look.iconStyle)) { push("Darstellung") { lookPage() } }
             nav("Home-Bildschirm & App-Mediathek", 0xFF5856D6.toInt() to "grid") { push("Home-Bildschirm") { homePage() } }
             nav("Bedienungshilfen", 0xFF007AFF.toInt() to "person") { push("Bedienungshilfen") { accessibilityPage() } }
             nav("Hintergrundbild", 0xFF32ADE6.toInt() to "photo") { wallpaper() }
@@ -343,6 +348,8 @@ class SettingsActivity : Activity() {
         Triple("Mitteilungszugriff", "Mitteilungen", { openListenerAccess() }),
         Triple("Zähler an App-Symbolen", "Mitteilungen", { push("Mitteilungen") { notificationsPage() } }),
         Triple("Steuerelemente anpassen", "Kontrollzentrum", { push("Kontrollzentrum") { controlCenterPage() } }),
+        Triple("Symbol-Stil (Dunkel, Klar, Getönt)", "Darstellung", { push("Darstellung") { lookPage() } }),
+        Triple("Glas-Deckkraft / Transparenz", "Darstellung", { push("Darstellung") { lookPage() } }),
         Triple("Raster / Symbolgröße", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
         Triple("Neue Apps hinzufügen", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
         Triple("Anordnung zurücksetzen", "Home-Bildschirm", { push("Home-Bildschirm") { homePage() } }),
@@ -430,6 +437,83 @@ class SettingsActivity : Activity() {
         group("System", "Welche App überhaupt Mitteilungen senden darf, legt Android fest.") {
             nav("Mitteilungen pro App") { sys("android.settings.ALL_APPS_NOTIFICATION_SETTINGS", Settings.ACTION_APPLICATION_SETTINGS) }
             nav("Nicht stören / Fokus") { sys(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS, Settings.ACTION_SOUND_SETTINGS) }
+        }
+    }
+
+    private fun styleName(s: String) = when (s) {
+        Look.STYLE_DARK -> "Dunkel"; Look.STYLE_CLEAR -> "Klar"; Look.STYLE_TINTED -> "Getönt"; else -> "Standard"
+    }
+
+    /** Symbol-Stil und Glas-Deckkraft mit Live-Vorschau. */
+    private fun Page.lookPage() {
+        // Vorschau: Hintergrund-Verlauf mit Glas-Dock und vier Beispielsymbolen
+        val samples = Apps.list.take(4).mapNotNull { a -> try { packageManager.getActivityIcon(a.component) } catch (e: Exception) { null } }
+            .ifEmpty { listOfNotNull(try { packageManager.getApplicationIcon(packageName) } catch (e: Exception) { null } ?: packageManager.defaultActivityIcon) }
+        val preview = FrameLayout(this@SettingsActivity).apply {
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF2E3A8C.toInt(), 0xFF8E3A9C.toInt(), 0xFFF08A4B.toInt())).apply { cornerRadius = 16f.dp }
+            clipToOutline = true
+        }
+        val dock = Ui.hbox(this@SettingsActivity).apply { gravity = Gravity.CENTER; background = Ui.glass(30f.dp); setPadding(10.dp, 10.dp, 10.dp, 10.dp) }
+        val iconPx = 54.dp
+        samples.take(4).forEach { d ->
+            dock.addView(android.widget.ImageView(this@SettingsActivity).apply {
+                setImageBitmap(IconFactory.render(d, iconPx, Look.iconStyle, Look.tint)) }, Ui.llp(iconPx, iconPx, l = 6.dp, r = 6.dp))
+        }
+        preview.addView(dock, Ui.flp(-2, -2, Gravity.CENTER))
+        view(preview, Ui.llp(-1, 170.dp, l = 16.dp, r = 16.dp, t = 4.dp))
+
+        group("Symbol-Stil") {
+            val row = Ui.hbox(this@SettingsActivity).apply { setPadding(8.dp, 14.dp, 8.dp, 12.dp) }
+            listOf(Look.STYLE_DEFAULT, Look.STYLE_DARK, Look.STYLE_CLEAR, Look.STYLE_TINTED).forEach { st ->
+                val col = Ui.vbox(this@SettingsActivity).apply { gravity = Gravity.CENTER_HORIZONTAL }
+                val sel = st == Look.iconStyle
+                val img = android.widget.ImageView(this@SettingsActivity).apply {
+                    samples.firstOrNull()?.let { setImageBitmap(IconFactory.render(it, 50.dp, st, Look.tint)) }
+                    background = if (st == Look.STYLE_CLEAR) Ui.round(14f.dp, 0xFF6E6E80.toInt()) else null
+                    setPadding(4.dp, 4.dp, 4.dp, 4.dp)
+                }
+                col.addView(img, Ui.llp(58.dp, 58.dp))
+                col.addView(Ui.text(this@SettingsActivity, styleName(st), 13f, if (sel) BLUE else TXT, if (sel) 600 else 400), Ui.llp(-2, -2, t = 6.dp))
+                col.addView(View(this@SettingsActivity).apply { background = Ui.round(4f.dp, if (sel) BLUE else 0) }, Ui.llp(8.dp, 8.dp, t = 4.dp))
+                col.setOnClickListener { Look.setIconStyle(this@SettingsActivity, st); rebuild(entry) }
+                row.addView(col, Ui.llp(0, -2, 1f))
+            }
+            custom(row)
+            if (Look.iconStyle == Look.STYLE_TINTED) {
+                val tints = Ui.hbox(this@SettingsActivity).apply { setPadding(16.dp, 10.dp, 16.dp, 12.dp) }
+                Look.TINTS.forEach { t ->
+                    tints.addView(View(this@SettingsActivity).apply {
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(t)
+                            if (t == Look.tint) setStroke(3.dp, TXT) else setStroke(1, SEP)
+                        }
+                        setOnClickListener { Look.setIconStyle(this@SettingsActivity, Look.STYLE_TINTED, t); rebuild(entry) }
+                    }, Ui.llp(32.dp, 32.dp, r = 14.dp))
+                }
+                custom(tints)
+            }
+        }
+
+        group("Glas", "Bestimmt, wie durchsichtig Dock, Ordner, Widgets, Kontrollzentrum und Mitteilungen sind. Links: klar wie Glas, rechts: getönt und besser lesbar.") {
+            val r = Ui.hbox(this@SettingsActivity).apply { setPadding(16.dp, 8.dp, 16.dp, 8.dp); minimumHeight = 52.dp }
+            r.addView(Ui.text(this@SettingsActivity, "Klar", 15f, TXT2))
+            val bar = android.widget.SeekBar(this@SettingsActivity).apply {
+                max = 100; progress = (Look.glass * 100).toInt()
+                progressTintList = ColorStateList.valueOf(BLUE); thumbTintList = ColorStateList.valueOf(Color.WHITE)
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, user: Boolean) {
+                        if (!user) return
+                        Look.setGlass(this@SettingsActivity, p / 100f)
+                        dock.background = Ui.glass(30f.dp)
+                    }
+                    override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
+                    override fun onStopTrackingTouch(sb: android.widget.SeekBar) {}
+                })
+            }
+            r.addView(bar, Ui.llp(0, -2, 1f, l = 8.dp, r = 8.dp))
+            r.addView(Ui.text(this@SettingsActivity, "Getönt", 15f, TXT2))
+            custom(r)
         }
     }
 
@@ -576,8 +660,8 @@ class SettingsActivity : Activity() {
     }
 
     @SuppressLint("ViewConstructor")
-    private class SquircleIcon(ctx: Context, val color: Int, val glyph: String) : View(ctx) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private class SquircleIcon(ctx: Context, fill: Int, val glyph: String) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
         override fun onDraw(c: Canvas) {
             val s = width.toFloat()
             c.drawPath(IconFactory.squircle(s), p)
@@ -587,9 +671,9 @@ class SettingsActivity : Activity() {
     }
 
     @SuppressLint("ViewConstructor")
-    private class Chevron(ctx: Context, val color: Int, val left: Boolean = false) : View(ctx) {
+    private class Chevron(ctx: Context, ink: Int, val left: Boolean = false) : View(ctx) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color; style = Paint.Style.STROKE; strokeWidth = 2.6f.dp; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+            color = ink; style = Paint.Style.STROKE; strokeWidth = 2.2f.dp; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         override fun onDraw(c: Canvas) {
             val w = width.toFloat(); val h = height.toFloat(); val i = p.strokeWidth

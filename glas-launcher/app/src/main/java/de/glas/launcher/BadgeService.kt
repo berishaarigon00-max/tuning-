@@ -7,7 +7,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 /** Zählt Benachrichtigungen (rote Kennzeichen), liefert sie ans Mitteilungsfeld und erlaubt die Musiksteuerung. */
-class BadgeService : NotificationListenerService() {
+open class BadgeService : NotificationListenerService() {
     private val main = Handler(Looper.getMainLooper())
 
     override fun onListenerConnected() { connected = true; instance = this; update() }

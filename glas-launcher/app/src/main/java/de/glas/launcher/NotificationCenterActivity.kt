@@ -200,8 +200,9 @@ class NotificationCenterActivity : Activity() {
         val outer = FrameLayout(this)
         val behind = minOf(stack - 1, 2)
         for (i in behind downTo 1) {
-            outer.addView(View(this).apply { background = Ui.glass(20f.dp, 0x24FFFFFF + (0x0C000000 * (behind - i)), 0x40FFFFFF) },
-                Ui.flp(-1, 40.dp, Gravity.BOTTOM, l = (12 * i).dp, r = (12 * i).dp, b = ((behind - i) * 8).dp))
+            // nur ein schmaler Streifen schaut unter der Karte hervor
+            outer.addView(View(this).apply { background = Ui.glass(12f.dp, 0x24FFFFFF + (0x0C000000 * (behind - i)), 0x40FFFFFF) },
+                Ui.flp(-1, 14.dp, Gravity.BOTTOM, l = (12 * i).dp, r = (12 * i).dp, b = ((behind - i) * 8).dp))
         }
         val c = Ui.vbox(this).apply { background = Ui.glass(22f.dp, 0x48FFFFFF, 0x60FFFFFF); setPadding(14.dp, 12.dp, 14.dp, 13.dp) }
         val row = Ui.hbox(this).apply { gravity = Gravity.TOP }

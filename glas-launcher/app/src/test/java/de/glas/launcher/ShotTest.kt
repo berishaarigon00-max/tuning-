@@ -295,6 +295,37 @@ class ShotTest {
         File(out, "41_symbole_ohne_hintergrund.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** Wie Play Store / Maps: Symbol bringt eine weiße Fläche mit → im Dunkel-Stil nur das farbige Motiv. */
+    @Test fun darkStyleRemovesBuiltInWhiteArea() {
+        fun whiteTileWithDot(dot: Int) = object : android.graphics.drawable.Drawable() {
+            override fun draw(c: Canvas) {
+                val b = bounds; c.drawRect(android.graphics.RectF(b), Paint().apply { color = android.graphics.Color.WHITE })
+                c.drawCircle(b.exactCenterX(), b.exactCenterY(), b.width() * 0.22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dot })
+            }
+            override fun setAlpha(a: Int) {}
+            override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+            @Deprecated("") override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
+        }
+        val legacy = whiteTileWithDot(0xFF43A047.toInt())                       // altes Symbol (wie Maps)
+        val adaptive = android.graphics.drawable.AdaptiveIconDrawable(           // Vordergrund deckt alles (wie Play Store)
+            android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE), whiteTileWithDot(0xFF1E88E5.toInt()))
+        val sz = 200
+        val a = IconFactory.render(legacy, sz, Look.STYLE_DARK)
+        val b = IconFactory.render(adaptive, sz, Look.STYLE_DARK)
+        for (bmp in listOf(a, b)) {
+            val corner = bmp.getPixel(40, 40)
+            assertTrue("Ecke muss dunkel sein: ${Integer.toHexString(corner)}", android.graphics.Color.red(corner) < 90)
+        }
+        assertTrue(android.graphics.Color.green(a.getPixel(100, 100)) > 120 && android.graphics.Color.red(a.getPixel(100, 100)) < 120)
+        assertTrue(android.graphics.Color.blue(b.getPixel(100, 100)) > 180)
+        val bare = IconFactory.render(legacy, sz, Look.STYLE_DEFAULT, withBg = false)
+        assertTrue(android.graphics.Color.alpha(bare.getPixel(25, 25)) == 0)
+        val sheet = Bitmap.createBitmap(4 * 210 + 10, 220, Bitmap.Config.ARGB_8888)
+        val c = Canvas(sheet); c.drawColor(0xFF8A9AA8.toInt())
+        listOf(IconFactory.render(legacy, sz, Look.STYLE_DEFAULT, withBg = true), a, b, bare).forEachIndexed { i, bm -> c.drawBitmap(bm, 10f + i * 210, 10f, null) }
+        File(out, "42_dunkel_ohne_weisse_flaeche.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun launcherHome() {
         val c = open(LauncherActivity::class.java)
         shot(c.get(), "30_home", true)

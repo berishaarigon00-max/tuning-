@@ -124,3 +124,7 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
 - **Symbole ohne Hintergrund:** Im Stil „Standard“ zeigen App-Symbole nur noch das farbige Motiv, ohne Fläche dahinter.
   - Motive, die nur weiß sind, übernehmen die Farbe der App.
   - Die alte Darstellung lässt sich unter Darstellung & Glas → „Hintergrund-Fläche“ wieder einschalten.
+
+## Neu in Version 1.8
+
+- **Dunkel, Klar & Getönt ohne weiße Flächen:** Manche Apps bringen eine eigene weiße Fläche im Symbol mit, zum Beispiel Play Store oder Maps. Diese Fläche wird jetzt entfernt, sodass nur das farbige Motiv auf dem dunklen Grund steht. Das gilt auch für den Standard-Stil ohne Hintergrund-Fläche.

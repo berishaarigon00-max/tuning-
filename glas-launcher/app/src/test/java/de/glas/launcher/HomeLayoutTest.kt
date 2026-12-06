@@ -47,4 +47,23 @@ class HomeLayoutTest {
         assertEquals("Arbeit", (r.pages[0][1] as FolderItem).name)
         assertTrue(r.onHome("c"))
     }
+
+    @Test fun sortAlphabeticallyAcrossPagesKeepsDock() {
+        val f = FolderItem("f", "Medien", mutableListOf("zz", "aa"))
+        val names = mapOf("c" to "Ärzte", "a" to "zoom", "b" to "Bank", "d" to "Dock-App", "zz" to "Zug", "aa" to "Audio")
+        val l = HomeLayout(mutableListOf(apps("a", "c"), mutableListOf(AppItem("b"), f)), apps("d"))
+        l.sortAlphabetically({ names[it] ?: it }, cap = 3, all = true)
+        assertEquals(listOf("c", "b", "f"), keys(l.pages[0]))   // Ärzte, Bank, Medien
+        assertEquals(listOf("a"), keys(l.pages[1]))             // zoom
+        assertEquals(listOf("aa", "zz"), f.apps)
+        assertEquals(listOf("d"), keys(l.dock))
+    }
+
+    @Test fun sortOnlyFoldersKeepsPositions() {
+        val f = FolderItem("f", "X", mutableListOf("b", "a"))
+        val l = HomeLayout(mutableListOf(mutableListOf(AppItem("z"), f)))
+        l.sortAlphabetically({ it }, cap = 4, all = false)
+        assertEquals(listOf("z", "f"), keys(l.pages[0]))
+        assertEquals(listOf("a", "b"), f.apps)
+    }
 }

@@ -121,6 +121,17 @@ class LauncherActivity : Activity() {
         if (oldCols != cols && layoutReady) { homeCells.clear(); applyInsets(); layout.clean(cap); rebuildPages(); save() }
         today.refresh()
         refreshIcons()
+        if (layoutReady) applyPendingSort()
+    }
+
+    /** Wunsch aus den Einstellungen: „Alphabetisch sortieren“. */
+    private fun applyPendingSort() {
+        val mode = prefs.getString("sort_request", null) ?: return
+        prefs.edit().remove("sort_request").apply()
+        layout.sortAlphabetically({ k -> Apps[k]?.label ?: k }, cap, all = mode == "all")
+        closeFolder()
+        rebuildPages(); save()
+        pager.snapTo(1, false)
     }
 
     /** Glas-Deckkraft kann sich in den Einstellungen geändert haben → alles neu zeichnen. */
@@ -193,6 +204,7 @@ class LauncherActivity : Activity() {
         library.refresh()
         today.refresh()
         folderView?.refresh()
+        applyPendingSort()
     }
 
     fun save() { if (layoutReady || layout.known.isNotEmpty()) prefs.edit().putString("layout", layout.toJson()).apply() }

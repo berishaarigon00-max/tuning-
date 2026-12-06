@@ -234,6 +234,45 @@ class ShotTest {
         svc.onDestroy()
     }
 
+    @Test fun budsPopup() {
+        val c = open(SettingsActivity::class.java)
+        val a = c.get()
+        tap(a, "Kopfhörer"); shot(a, "60_einst_kopfhoerer", false)
+        tap(a, "Vorschau anzeigen"); shot(a, "61_kopfhoerer_fenster", true)
+        assertTrue("Links" in all(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() } ||
+            all(a.window.decorView).any { it is BudsCard })
+        c.pause().stop().destroy()
+    }
+
+    @Test fun folderPagesSideways() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val names = listOf("Bahn", "Bank", "Chat", "Fotos", "Karten", "Kamera", "Mail", "Musik", "Notizen", "Podcasts", "Rechner", "Wetter")
+        val colors = intArrayOf(0xFFE53935.toInt(), 0xFF1E88E5.toInt(), 0xFF43A047.toInt(), 0xFFFB8C00.toInt(), 0xFF8E24AA.toInt(), 0xFF00897B.toInt())
+        val fake = names.mapIndexed { i, n ->
+            val bmp = IconFactory.render(android.graphics.drawable.ColorDrawable(colors[i % colors.size]), 72 * 3)
+            AppInfo("k$i", n, "p$i", android.content.ComponentName("p$i", "A"), Process.myUserHandle(), bmp, 0, 0L, false)
+        }
+        val c = open(LauncherActivity::class.java)
+        val l = c.get()
+        Apps.injectForTest(fake)
+        val f = FolderItem("f1", "Alltag", fake.map { it.key }.toMutableList())
+        l.openFolder(IconView(l, f, IconView.Place.HOME))
+        idle()
+        val pager = all(l.window.decorView).filterIsInstance<FolderOverlay>().first().let { o -> all(o).filterIsInstance<Pager>().first() }
+        assertTrue("2 Seiten erwartet", pager.childCount == 2)
+        shot(l, "31_ordner_seite1", true)
+        pager.snapTo(1, false); idle()
+        shot(l, "32_ordner_seite2", true)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun legacyRoundIconFillsShape() {
+        val oval = android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()).apply { paint.color = 0xFFD32F2F.toInt() }
+        val b = IconFactory.render(oval, 200)
+        val p = b.getPixel(30, 30)  // Ecke innerhalb der Symbolform, außerhalb des Kreises
+        assertTrue("Ecke sollte rot sein statt weiß: ${Integer.toHexString(p)}", android.graphics.Color.red(p) > 150 && android.graphics.Color.green(p) < 120)
+    }
+
     @Test fun launcherHome() {
         val c = open(LauncherActivity::class.java)
         shot(c.get(), "30_home", true)

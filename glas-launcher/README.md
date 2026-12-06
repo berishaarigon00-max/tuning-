@@ -106,3 +106,15 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
   - **Anzahl**: nur „5 Mitteilungen“
   - **Stapel**: Standard
   - **Liste**: alle einzeln
+
+## Neu in Version 1.6
+
+- **Kopfhörer-Fenster:** Beim Verbinden von Bluetooth-Kopfhörern fährt unten ein Fenster mit Name und Akkustand hoch.
+  - Bei Ohrhörern mit Case wird links, rechts und das Case einzeln angezeigt, auf Wunsch schon beim Öffnen des Cases.
+  - Die Heute-Ansicht zeigt den Akku verbundener Kopfhörer neben dem Telefon-Akku.
+  - Einstellungen → Kopfhörer: „Geräte in der Nähe“ erlauben, außerdem muss die Glas-Bedienungshilfe an sein.
+- **Ordner blättern seitwärts:** 3 × 3 Apps pro Seite, nach links und rechts wischen, mit Seitenpunkten darunter.
+- **Symbole:** Apps mit älteren runden oder eckigen Symbolen füllen jetzt die ganze Form statt klein auf einem weißen Quadrat zu sitzen. Durchsichtige Hintergrund-Ebenen bekommen einen weißen Grund.
+- **Alphabetisch sortieren:** Einstellungen → Home-Bildschirm → Sortieren.
+  - Entweder alle Apps und Ordner von A bis Z über alle Seiten, oder nur den Inhalt der Ordner.
+  - Das Dock bleibt unverändert.

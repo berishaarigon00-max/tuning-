@@ -58,6 +58,21 @@ class HomeLayout(
         clean(cap)
     }
 
+    /**
+     * Alphabetisch sortieren. [all] = Apps und Ordner auf allen Home-Seiten neu der Reihe nach verteilen
+     * (Dock bleibt, wie es ist); Ordnerinhalte werden immer mitsortiert.
+     */
+    fun sortAlphabetically(label: (String) -> String, cap: Int, all: Boolean) {
+        val col = java.text.Collator.getInstance(java.util.Locale.GERMANY).apply { strength = java.text.Collator.PRIMARY }
+        fun name(i: Item) = when (i) { is AppItem -> label(i.key); is FolderItem -> i.name }
+        (pages.flatten() + dock).filterIsInstance<FolderItem>().forEach { f -> f.apps.sortWith { a, b -> col.compare(label(a), label(b)) } }
+        if (!all) return
+        val items = pages.flatten().sortedWith { a, b -> col.compare(name(a), name(b)) }
+        pages.clear()
+        items.chunked(maxOf(1, cap)).forEach { pages.add(it.toMutableList()) }
+        if (pages.isEmpty()) pages.add(mutableListOf())
+    }
+
     fun toJson(): String {
         fun item(i: Item) = when (i) {
             is AppItem -> JSONObject().put("app", i.key)

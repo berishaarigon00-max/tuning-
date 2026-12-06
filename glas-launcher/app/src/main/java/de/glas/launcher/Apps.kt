@@ -102,6 +102,9 @@ object Apps {
 
     operator fun get(key: String) = map[key]
 
+    /** Nur für Tests: Beispiel-Apps einsetzen. */
+    internal fun injectForTest(apps: List<AppInfo>) { list = apps; map = apps.associateBy { it.key } }
+
     // ---------- Starten ----------
     fun launch(key: String, from: View?) {
         val a = map[key] ?: return

@@ -46,11 +46,20 @@ object IconFactory {
         val e = size / 4  // Android-Ebenen sind größer als der sichtbare Bereich
         val m = (size * 0.13f).toInt()
 
+        // Alte Symbole ohne Ebenen, die schon eine eigene Form (Kreis, Quadrat) mitbringen:
+        // vollflächig einpassen statt klein auf Weiß – sonst sieht man einen weißen Rand um das Symbol
+        if (adaptive == null && look == Look.STYLE_DEFAULT) shaped(d, size)?.let { (bg, src) ->
+            c.drawColor(bg)
+            c.drawBitmap(src, null, android.graphics.RectF(-sz * 0.02f, -sz * 0.02f, sz * 1.02f, sz * 1.02f), Paint(Paint.FILTER_BITMAP_FLAG))
+            return finish(c, bmp, size, look)
+        }
+
         // 1) Hintergrund
         when (look) {
-            Look.STYLE_DEFAULT -> if (adaptive?.background != null) {
-                adaptive.background.setBounds(-e, -e, size + e, size + e); adaptive.background.draw(c)
-            } else c.drawColor(Color.WHITE)
+            Look.STYLE_DEFAULT -> {
+                c.drawColor(Color.WHITE) // falls die Hintergrund-Ebene (teilweise) durchsichtig ist
+                adaptive?.background?.let { it.setBounds(-e, -e, size + e, size + e); it.draw(c) }
+            }
             Look.STYLE_DARK -> c.drawRect(0f, 0f, sz, sz, Paint().apply {
                 shader = LinearGradient(0f, 0f, 0f, sz, 0xFF3A3A3C.toInt(), 0xFF141416.toInt(), Shader.TileMode.CLAMP) })
             Look.STYLE_TINTED -> c.drawRect(0f, 0f, sz, sz, Paint().apply {
@@ -75,6 +84,11 @@ object IconFactory {
             c.drawBitmap(layer, 0f, 0f, fgPaint)
         }
 
+        return finish(c, bmp, size, look)
+    }
+
+    private fun finish(c: Canvas, bmp: Bitmap, size: Int, look: String): Bitmap {
+        val sz = size.toFloat()
         // 3) alles außerhalb der Form weich ausschneiden
         val clip = squircle(sz).apply { fillType = Path.FillType.INVERSE_WINDING }
         c.drawPath(clip, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
@@ -86,6 +100,47 @@ object IconFactory {
         })
         return bmp
     }
+
+    /**
+     * Prüft, ob ein altes Symbol eine eigene, fast volle Form hat. Gibt dann die Randfarbe als Hintergrund
+     * und den auf die Form zugeschnittenen Ausschnitt zurück, sonst null (freies Logo → auf Weiß).
+     */
+    private fun shaped(d: Drawable, size: Int): Pair<Int, Bitmap>? = try {
+        val n = 96
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, n, n); d.draw(Canvas(b))
+        var l = n; var t = n; var r = -1; var btm = -1
+        val px = IntArray(n * n); b.getPixels(px, 0, n, 0, 0, n, n)
+        for (y in 0 until n) for (x in 0 until n) if (Color.alpha(px[y * n + x]) > 40) {
+            if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > btm) btm = y
+        }
+        val w = r - l + 1; val h = btm - t + 1
+        if (w < n * 0.6f || h < n * 0.6f || w.toFloat() / h !in 0.85f..1.18f) null else {
+            var filled = 0
+            for (y in t..btm) for (x in l..r) if (Color.alpha(px[y * n + x]) > 40) filled++
+            if (filled < w * h * 0.74f) null else {
+                // Randfarbe: Pixel knapp innerhalb der Form mitteln
+                var rs = 0; var gs = 0; var bs = 0; var cnt = 0
+                val inset = maxOf(3, w / 10)
+                for (i in 0 until 24) {
+                    val f = i / 24f
+                    listOf(l + inset to (t + f * h).toInt(), r - inset to (t + f * h).toInt(),
+                        (l + f * w).toInt() to t + inset, (l + f * w).toInt() to btm - inset).forEach { (x, y) ->
+                        val p = px[y.coerceIn(0, n - 1) * n + x.coerceIn(0, n - 1)]
+                        if (Color.alpha(p) > 200) { rs += Color.red(p); gs += Color.green(p); bs += Color.blue(p); cnt++ }
+                    }
+                }
+                val bg = if (cnt == 0) Color.WHITE else Color.rgb(rs / cnt, gs / cnt, bs / cnt)
+                // Ausschnitt in voller Auflösung
+                val full = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                d.setBounds(0, 0, size, size); d.draw(Canvas(full))
+                val k = size / n.toFloat()
+                val crop = Bitmap.createBitmap(full, (l * k).toInt(), (t * k).toInt(),
+                    (w * k).toInt().coerceAtMost(size - (l * k).toInt()), (h * k).toInt().coerceAtMost(size - (t * k).toInt()))
+                bg to crop
+            }
+        }
+    } catch (_: Exception) { null }
 
     /** Graustufen nach Helligkeit, eingefärbt mit [color]; Transparenz bleibt. */
     private fun monoMatrix(color: Int, gain: Float): ColorMatrix {

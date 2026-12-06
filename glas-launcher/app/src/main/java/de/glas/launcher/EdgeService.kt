@@ -23,6 +23,7 @@ class EdgeService : AccessibilityService() {
         if (k == "edge_strips" || k == "nav_pill") refresh()
     }
     private var pill: View? = null
+    val buds by lazy { BudsWatcher(this) }
 
     /** Bildschirm geht aus → Glas-Sperrbildschirm schon bereitlegen (wie beim Original sofort sichtbar beim Einschalten). */
     private val screenOff = object : android.content.BroadcastReceiver() {
@@ -43,6 +44,7 @@ class EdgeService : AccessibilityService() {
         prefs.registerOnSharedPreferenceChangeListener(prefListener)
         registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
         refresh()
+        buds.start()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -51,6 +53,7 @@ class EdgeService : AccessibilityService() {
     override fun onDestroy() {
         removeStrips(); prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
         try { unregisterReceiver(screenOff) } catch (_: Exception) {}
+        buds.stop()
         if (instance === this) instance = null
         super.onDestroy()
     }

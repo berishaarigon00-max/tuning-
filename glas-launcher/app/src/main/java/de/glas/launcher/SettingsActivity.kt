@@ -81,7 +81,7 @@ class SettingsActivity : Activity() {
         if (intent.getStringExtra("page") == "setup") push("Einrichtung") { setupPage(false) }
     }
 
-    override fun onResume() { super.onResume(); stack.lastOrNull()?.let { rebuild(it) } }
+    override fun onResume() { super.onResume(); EdgeService.instance?.buds?.refresh(); stack.lastOrNull()?.let { rebuild(it) } }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { if (stack.size > 1) pop() else super.onBackPressed() }
@@ -313,6 +313,7 @@ class SettingsActivity : Activity() {
                 sys(Settings.ACTION_AIRPLANE_MODE_SETTINGS) }
             nav("WLAN", 0xFF007AFF.toInt() to "wifi", if (getSystemService(WifiManager::class.java).isWifiEnabled) "An" else "Aus") { sys(Settings.ACTION_WIFI_SETTINGS) }
             nav("Bluetooth", 0xFF007AFF.toInt() to "bluetooth", if (btOn()) "An" else "Aus") { sys(Settings.ACTION_BLUETOOTH_SETTINGS) }
+            nav("Kopfhörer", 0xFF8E8E93.toInt() to "buds", Buds.last?.let { b -> if (b.connected) "Verbunden" else null }) { push("Kopfhörer") { budsPage() } }
             nav("Mobilfunk", 0xFF34C759.toInt() to "antenna") { sys(Settings.ACTION_NETWORK_OPERATOR_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) }
             nav("Persönlicher Hotspot", 0xFF34C759.toInt() to "hotspot") { sys("android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS) }
         }
@@ -571,6 +572,35 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun Page.budsPage() {
+        val edge = EdgeService.enabled(this@SettingsActivity)
+        text("Verbindest du Kopfhörer, fährt unten ein Fenster mit dem Akkustand hoch. Bei Ohrhörern mit Case wird links, rechts und das Case einzeln angezeigt – so brauchst du keine Extra-App mehr.")
+        group(footer = "„Geräte in der Nähe“ braucht Glas, um den Akkustand aus dem Bluetooth-Signal der Kopfhörer zu lesen. Er wird nicht zur Ortung verwendet.") {
+            perm("Geräte in der Nähe", 0xFF007AFF.toInt() to "bluetooth", "Akkustand links, rechts & Case", Buds.hasPerms(this@SettingsActivity)) {
+                requestPermissions(Buds.PERMS, 5) }
+            perm("Glas-Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Damit das Fenster über jeder App erscheint", edge) {
+                sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        }
+        group(footer = "Beim Öffnen des Cases sucht Glas sparsam nach den Kopfhörern, aber nur solange der Bildschirm an ist. Es reagiert nur auf Kopfhörer direkt neben dem Handy.") {
+            toggle("Fenster beim Verbinden", 0xFF34C759.toInt() to "buds", key = "buds_popup", def = true)
+            toggle("Schon beim Öffnen des Cases", 0xFFFF9500.toInt() to "buds", key = "buds_lid", def = true)
+        }
+        group {
+            nav("Vorschau anzeigen", 0xFF5856D6.toInt() to "buds") {
+                val svc = EdgeService.instance
+                if (svc != null) svc.buds.show(Buds.last ?: Buds.demo())
+                else BudsPopup(this@SettingsActivity, window.decorView as ViewGroup).show(Buds.last ?: Buds.demo())
+            }
+        }
+        Buds.last?.let { b ->
+            group("Zuletzt gesehen") {
+                fun v(x: Int) = if (x >= 0) "$x %" else "–"
+                if (b.hasPods) { nav("Links", value = v(b.left), click = null); nav("Rechts", value = v(b.right), click = null); nav("Case", value = v(b.case), click = null) }
+                else nav(b.name, value = v(b.single), click = null)
+            }
+        }
+    }
+
     private fun openNavSettings() {
         val tries = listOf(
             Intent().setClassName("com.android.settings", "com.android.settings.Settings\$NavigationBarSettingsActivity"),
@@ -624,6 +654,17 @@ class SettingsActivity : Activity() {
         view(segmented(listOf("4 × 6  Groß", "5 × 6  Mehr Apps"), if (cols == 4) 0 else 1) { i ->
             prefs.edit().putInt("cols", if (i == 0) 4 else 5).apply(); rebuild(entry)
         }, Ui.llp(-1, 36.dp, l = 16.dp, r = 16.dp))
+        group("Sortieren", "Das Dock bleibt, wie es ist. Danach kannst du alles wie gewohnt wieder verschieben.") {
+            nav("Alphabetisch sortieren", 0xFF007AFF.toInt() to "grid") {
+                android.app.AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle("Alphabetisch sortieren")
+                    .setItems(arrayOf("Alle Apps & Ordner (A–Z über alle Seiten)", "Nur den Inhalt der Ordner")) { _, which ->
+                        prefs.edit().putString("sort_request", if (which == 0) "all" else "folders").apply()
+                        Toast.makeText(this@SettingsActivity, "Sortiert – zum Ansehen zum Home-Bildschirm wechseln", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Abbrechen", null).show()
+            }
+        }
         group("Neu geladene Apps", "Neue Apps landen sonst nur in der App-Mediathek (ganz nach links wischen).") {
             toggle("Zum Home-Bildschirm hinzufügen", key = "new_apps_home", def = true)
         }

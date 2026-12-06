@@ -89,6 +89,7 @@ object Glyphs {
             "trash" -> { line(4.5f, 6.5f, 19.5f, 6.5f); c.drawPath(p(9.5f, 6.5f, 10f, 3.8f, 14f, 3.8f, 14.5f, 6.5f), st); c.drawPath(p(6.5f, 6.5f, 7.5f, 20.5f, 16.5f, 20.5f, 17.5f, 6.5f), st) }
             "add" -> { rr(4f, 4f, 20f, 20f, 4f); line(12f, 8.5f, 12f, 15.5f); line(8.5f, 12f, 15.5f, 12f) }
             "pencil" -> { c.drawPath(p(4f, 20f, 5f, 15.5f, 15.5f, 5f, 19f, 8.5f, 8.5f, 19f, close = true), st); line(13f, 7.5f, 16.5f, 11f) }
+            "buds" -> { circle(7.5f, 7f, 3.5f); rr(6.3f, 9f, 8.7f, 19f, 1.2f); circle(16.5f, 7f, 3.5f); rr(15.3f, 9f, 17.7f, 19f, 1.2f) }
             "battery" -> { rr(2.5f, 7f, 19f, 17f, 3f); rr(20.3f, 10f, 22f, 14f, 1f, fi); rr(5f, 9.5f, 12f, 14.5f, 1.2f, fi) }
             "bell" -> { c.drawPath(p(6f, 17f, 6f, 11f, 7f, 7.5f, 12f, 5f, 17f, 7.5f, 18f, 11f, 18f, 17f), st); line(4f, 17f, 20f, 17f); arc(12f, 18.5f, 2.2f, 0f, 180f) }
             "photo" -> { rr(3f, 5f, 21f, 19f, 3f); circle(8.5f, 9.5f, 1.6f, fi); c.drawPath(p(3.5f, 17f, 9f, 12f, 13f, 15.5f, 16f, 13f, 20.5f, 17f), st) }

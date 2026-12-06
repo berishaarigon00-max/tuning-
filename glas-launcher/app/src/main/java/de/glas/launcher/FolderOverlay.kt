@@ -17,13 +17,27 @@ class FolderOverlay(
     private val titleView = Ui.text(l, title, 30f, weight = 700).apply { gravity = Gravity.CENTER }
     private val panel = FrameLayout(l).apply { background = Ui.glass(38f.dp, 0x4DFFFFFF, 0x66FFFFFF); isClickable = true }
     private val scroll = ScrollView(l).apply { isVerticalScrollBarEnabled = false }
+    /** Ordner: Seiten mit je 3 × 3 Apps, waagerecht blättern (wie beim Original). Mediathek-Kategorien scrollen weiter senkrecht. */
+    private val paged = folder != null
+    private val perPage = 9
+    private val pager = Pager(l)
+    private val dots = PageDots(l)
+    private var pageCells = listOf<CellLayout>()
     private var cells = makeCells()
 
     init {
         addView(titleView, Ui.flp(-1, -2, Gravity.TOP, 24.dp, 0, 24.dp))
-        scroll.addView(cells, LayoutParams(-1, -2))
-        panel.addView(scroll, Ui.flp(-1, -2, Gravity.TOP, 14.dp, 14.dp, 14.dp, 14.dp))
-        addView(panel, LayoutParams(-1, -1))
+        if (paged) {
+            buildPages()
+            panel.addView(pager, Ui.flp(-1, -1, Gravity.TOP, 14.dp, 14.dp, 14.dp, 14.dp))
+            pager.onScroll = { dots.position = it }
+            addView(panel, LayoutParams(-1, -1))
+            addView(dots, Ui.flp(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        } else {
+            scroll.addView(cells, LayoutParams(-1, -2))
+            panel.addView(scroll, Ui.flp(-1, -2, Gravity.TOP, 14.dp, 14.dp, 14.dp, 14.dp))
+            addView(panel, LayoutParams(-1, -1))
+        }
         if (folder != null) titleView.setOnClickListener { l.menus.rename(folder) }
         isClickable = true
     }
@@ -37,21 +51,41 @@ class FolderOverlay(
         }
     }
 
+    private fun buildPages() {
+        val list = keys()
+        val chunks = list.chunked(perPage).ifEmpty { listOf(emptyList()) }
+        val keep = pager.page
+        pager.removeAllViews()
+        pageCells = chunks.map { chunk ->
+            CellLayout(l, cols, 3, IconView.Place.FOLDER).also {
+                it.folder = folder
+                it.setItems(chunk.map { k -> AppItem(k) })
+                pager.addView(it)
+            }
+        }
+        dots.count = chunks.size
+        dots.visibility = if (chunks.size > 1) VISIBLE else GONE
+        dots.isClickable = false
+        pager.snapTo(keep.coerceAtMost(chunks.size - 1), false)
+    }
+
     fun refresh() {
         if (folder != null && folder.apps.isEmpty()) { l.closeFolder(); return }
         titleView.text = folder?.name ?: title
-        scroll.removeAllViews(); cells = makeCells(); scroll.addView(cells, LayoutParams(-1, -2))
+        if (paged) buildPages()
+        else { scroll.removeAllViews(); cells = makeCells(); scroll.addView(cells, LayoutParams(-1, -2)) }
         requestLayout()
     }
 
-    fun refreshIcons() = cells.refresh()
+    fun refreshIcons() { if (paged) pageCells.forEach { it.refresh() } else cells.refresh() }
 
     override fun onMeasure(w: Int, h: Int) {
         val W = MeasureSpec.getSize(w); val H = MeasureSpec.getSize(h)
         val pw = W - 2 * 30.dp
-        val rows = maxOf(1, ceil(keys().size / cols.toDouble()).toInt())
+        val rows = if (paged) 3 else maxOf(1, ceil(keys().size / cols.toDouble()).toInt())
         val cellH = (pw - 28.dp) / cols + 22.dp
         val ph = (rows * cellH + 28.dp).coerceAtMost((H * 0.62f).toInt())
+        if (paged) (dots.layoutParams as LayoutParams).topMargin = (H - ph) / 2 + 20.dp + ph + 14.dp
         (panel.layoutParams as LayoutParams).apply { width = pw; height = ph; leftMargin = 30.dp; topMargin = (H - ph) / 2 + 20.dp; gravity = Gravity.TOP or Gravity.START }
         (cells.layoutParams as? LayoutParams)?.height = rows * cellH
         (titleView.layoutParams as LayoutParams).topMargin = (H - ph) / 2 - 36.dp

@@ -123,9 +123,24 @@ class TodayView(private val l: LauncherActivity) : FrameLayout(l) {
         val charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         batteryBox.removeAllViews()
         batteryBox.addView(header("Akku", "battery"))
-        batteryBox.addView(Ring(l, level / 100f, if (level <= 20 && !charging) Ui.RED else 0xFF30D158.toInt(), "$level %"),
-            Ui.llp(84.dp, 84.dp, t = 10.dp))
-        batteryBox.addView(Ui.text(l, if (charging) "Wird geladen" else "Telefon", 13f, Ui.TEXT2), Ui.llp(-2, -2, t = 6.dp))
+        val phoneColor = if (level <= 20 && !charging) Ui.RED else 0xFF30D158.toInt()
+        // verbundene Kopfhörer gleich daneben (wie das Batterien-Widget beim Original)
+        val buds = Buds.last?.takeIf { it.connected }
+        val budsPct = buds?.let { b -> listOf(b.left, b.right).filter { it >= 0 }.minOrNull() ?: b.single }?.takeIf { it >= 0 }
+        if (buds == null || budsPct == null) {
+            batteryBox.addView(Ring(l, level / 100f, phoneColor, "$level %"), Ui.llp(84.dp, 84.dp, t = 10.dp))
+            batteryBox.addView(Ui.text(l, if (charging) "Wird geladen" else "Telefon", 13f, Ui.TEXT2), Ui.llp(-2, -2, t = 6.dp))
+        } else {
+            val row = Ui.hbox(l).apply { gravity = Gravity.CENTER }
+            fun cell(v: Int, color: Int, label: String) = row.addView(Ui.vbox(l).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(Ring(l, v / 100f, color, "$v"), Ui.llp(60.dp, 60.dp))
+                addView(Ui.text(l, label, 12f, Ui.TEXT2).apply { maxLines = 1 }, Ui.llp(-2, -2, t = 6.dp))
+            }, Ui.llp(0, -2, 1f))
+            cell(level, phoneColor, "Telefon")
+            cell(budsPct, if (budsPct <= 20) Ui.RED else 0xFF30D158.toInt(), "Kopfhörer")
+            batteryBox.addView(row, Ui.llp(-1, -2, t = 14.dp))
+        }
     }
 
     private class Ring(ctx: Context, val v: Float, val color: Int, val label: String) : View(ctx) {

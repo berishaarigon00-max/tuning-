@@ -50,6 +50,8 @@ class StandByWatcher(private val ctx: Context) : SensorEventListener {
     private var listening = false
     private var sideSince = 0L
     private var armed = true      // erst wieder starten, nachdem das Handy einmal hochkant war
+    private val wake = ctx.getSystemService(android.os.PowerManager::class.java)
+        .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "glas:standby").apply { setReferenceCounted(false) }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -79,13 +81,15 @@ class StandByWatcher(private val ctx: Context) : SensorEventListener {
         listen(false)
     }
 
-    private fun update() = listen(charging && screenOn && prefs.getBoolean("standby", true) && !StandByActivity.showing)
+    // Beim Laden auch bei ausgeschaltetem Bildschirm aufpassen (wie das Original: hinstellen → Uhr geht an).
+    private fun update() = listen(charging && prefs.getBoolean("standby", true) && !StandByActivity.showing)
 
     private fun listen(on: Boolean) {
         if (on == listening) return
         listening = on
         val acc = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
-        if (on) sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_NORMAL) else sm.unregisterListener(this)
+        if (on) { try { wake.acquire(12 * 3600_000L) } catch (_: Exception) {}; sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_NORMAL) }
+        else { sm.unregisterListener(this); try { if (wake.isHeld) wake.release() } catch (_: Exception) {} }
         sideSince = 0L
     }
 
@@ -96,13 +100,16 @@ class StandByWatcher(private val ctx: Context) : SensorEventListener {
         val now = SystemClock.elapsedRealtime()
         if (sideSince == 0L) { sideSince = now; return }
         if (now - sideSince < 2000 || !armed) return
-        val locked = ctx.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (!locked) return
+        // „nicht in Benutzung“: Bildschirm aus, System-Sperre oder Glas-Sperrbildschirm vorne
+        val idle = !ctx.getSystemService(android.os.PowerManager::class.java).isInteractive ||
+            ctx.getSystemService(KeyguardManager::class.java).isKeyguardLocked || LockScreenActivity.front
+        if (!idle) return
         armed = false; sideSince = 0L
         listen(false)
         try {
-            ctx.startActivity(Intent(ctx, StandByActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        } catch (_: Exception) {}
+            ctx.startActivity(Intent(ctx, StandByActivity::class.java).putExtra("auto", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        } catch (e: Exception) { prefs.edit().putString("standby_err", e.javaClass.simpleName + ": " + e.message).apply(); update() }
     }
 
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
@@ -121,6 +128,7 @@ class StandByActivity : Activity(), SensorEventListener {
     private lateinit var info: TextView
     private var night = false
     private var portraitSince = 0L
+    private var wasLandscape = false   // erst nach dem Querlegen beim Hochkant-Halten beenden (sonst schließt „Ausprobieren“ sofort)
 
     private val tick = object : Runnable {
         override fun run() { refresh(); main.postDelayed(this, 1000L * (60 - Calendar.getInstance().get(Calendar.SECOND)).coerceAtLeast(1)) }
@@ -134,6 +142,7 @@ class StandByActivity : Activity(), SensorEventListener {
         super.onCreate(b)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         setShowWhenLocked(true)
+        setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.decorView.setBackgroundColor(Color.BLACK)
         window.insetsController?.let { it.hide(android.view.WindowInsets.Type.systemBars()); it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
@@ -241,7 +250,8 @@ class StandByActivity : Activity(), SensorEventListener {
 
     /** Wieder hochkant → Standby beenden. */
     override fun onSensorChanged(e: SensorEvent) {
-        if (Tilt.portrait(e.values[0], e.values[1], e.values[2])) {
+        if (Tilt.landscape(e.values[0], e.values[1], e.values[2])) wasLandscape = true
+        if (wasLandscape && Tilt.portrait(e.values[0], e.values[1], e.values[2])) {
             val now = SystemClock.elapsedRealtime()
             if (portraitSince == 0L) portraitSince = now else if (now - portraitSince > 1500) finish()
         } else portraitSince = 0L

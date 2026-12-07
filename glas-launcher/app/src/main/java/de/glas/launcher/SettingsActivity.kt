@@ -591,13 +591,33 @@ class SettingsActivity : Activity() {
         }
     }
 
+    /** Zeigt oben, warum Insel/Standby nicht laufen (Bedienungshilfe aus, von Samsung gesperrt, Fehler). */
+    private fun Page.serviceStatus(errKey: String) {
+        val on = EdgeService.enabled(this@SettingsActivity)
+        val running = EdgeService.instance != null
+        if (on && running) {
+            prefs.getString(errKey, null)?.let { text("Letzter Fehler: $it", 13f, 0xFFFF453A.toInt()) }
+            return
+        }
+        group(header = "Noch nicht aktiv",
+            footer = if (!on) "Bei Apps, die nicht aus dem Play Store kommen, sperrt Android die Bedienungshilfe zuerst. " +
+                "Dann in der App-Info oben rechts auf ⋮ tippen → „Eingeschränkte Einstellungen zulassen“ und danach die Bedienungshilfe einschalten."
+            else "Die Bedienungshilfe ist eingeschaltet, läuft aber nicht (z. B. nach dem Update). Einmal aus- und wieder einschalten.") {
+            if (!on) nav("1. Eingeschränkte Einstellungen zulassen", 0xFF8E8E93.toInt() to "gear", sub = "App-Info → ⋮") {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+            nav(if (on) "Bedienungshilfe neu starten" else "2. Glas-Bedienungshilfe einschalten", 0xFF007AFF.toInt() to "person",
+                sub = "Installierte Apps → Glas") { sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        }
+    }
+
     private fun Page.islandPage() {
         val edge = EdgeService.enabled(this@SettingsActivity)
+        serviceStatus("island_err")
         text("Die schwarze Pille um die Frontkamera zeigt, was gerade läuft: Anrufe, Timer und Stoppuhr, Navigation, Musik mit Cover und Downloads. Beim Laden und beim Umschalten auf lautlos erscheint sie kurz.")
         group(footer = "Antippen öffnet die App. Lange drücken klappt die Insel groß auf – mit Tasten wie Pause, Weiter oder Auflegen. Nach oben wischen klappt sie wieder zu.") {
             toggle("Dynamic Island", 0xFF1C1C1E.toInt() to "focus", key = "island", def = true,
                 sub = if (edge) null else "Braucht die Glas-Bedienungshilfe")
-            toggle("Kleine Pille immer zeigen", key = "island_idle", def = false, sub = "Auch wenn nichts läuft")
+            toggle("Kleine Pille immer zeigen", key = "island_idle", def = true, sub = "Auch wenn nichts läuft")
         }
         group(footer = "Musik, Anrufe und Timer erkennt Glas über den Mitteilungszugriff.") {
             perm("Mitteilungszugriff", 0xFFFF3B30.toInt() to "bell", "Für Musik, Anrufe & Timer", notificationAccess()) { openListenerAccess() }
@@ -611,8 +631,9 @@ class SettingsActivity : Activity() {
     }
 
     private fun Page.standbyPage() {
+        serviceStatus("standby_err")
         text("Liegt das Handy beim Laden quer, zeigt Glas eine große Uhr mit Kalender und Akku – wie ein Wecker auf dem Nachttisch. Nachts wird alles rot und gedimmt, damit es nicht blendet.")
-        group(footer = "Glas prüft die Lage nur während des Ladens und bei eingeschaltetem Bildschirm. Wischen nach oben oder Abstecken beendet Standby.") {
+        group(footer = "Ladekabel dran, Handy sperren und quer hinstellen – nach 2 Sekunden geht Standby an, auch wenn der Bildschirm aus war. Wischen nach oben, Abstecken oder wieder hochkant nehmen beendet Standby.") {
             toggle("Standby beim Laden", 0xFFFF453A.toInt() to "moon", key = "standby", def = true,
                 sub = if (EdgeService.enabled(this@SettingsActivity)) null else "Braucht die Glas-Bedienungshilfe")
             toggle("Nachtmodus (rot)", key = "standby_night", def = true, sub = "Von 22 bis 6 Uhr")

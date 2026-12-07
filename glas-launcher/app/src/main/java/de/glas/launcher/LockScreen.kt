@@ -24,6 +24,10 @@ import android.widget.LinearLayout
  * Nach oben wischen fragt Android nach PIN/Fingerabdruck – die Sicherheit bleibt also beim System.
  */
 class LockScreenActivity : NotificationCenterActivity() {
+    override fun onStart() { super.onStart(); front = true }
+    override fun onStop() { front = false; super.onStop() }
+    companion object { @Volatile var front = false }
+
     override val lockMode = true
 
     override fun onNewIntent(intent: Intent) {

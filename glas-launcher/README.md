@@ -143,3 +143,8 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
 - **Dynamic Island:** eine schwarze Pille an der Kamera-Aussparung. Sie zeigt Anrufe mit Dauer, Timer, Musik mit Cover und Pegel, Downloads mit Fortschrittsring, kurze Hinweise (Laden %, Lautlos/Vibration) und aktive Navigation. Lang drücken klappt sie auf (Steuerung bzw. Aktionen wie „Auflegen“), Tippen öffnet die App, Wischen nach oben schließt sie.
 - **Live-Aktivitäten auf dem Sperrbildschirm:** laufende Timer, Anrufe und Fortschritte als eigene Karte mit tickender Zeit.
 - **Standby:** Das Handy quer hinstellen, während es lädt und gesperrt ist → große Uhr, Widgets (Akku, Wecker) oder Hintergrund zum Durchwischen. Nachts (22–6 Uhr) schaltet es auf gedimmtes Rot.
+
+### 2.0.1
+- Dynamic Island: die kleine Pille wird jetzt angezeigt (vorher blieb das Fenster unsichtbar klein) und ist standardmäßig immer an.
+- Standby startet auch bei ausgeschaltetem Bildschirm und mit dem Glas-Sperrbildschirm; „Jetzt ausprobieren“ schließt nicht mehr sofort, wenn man das Handy hochkant hält.
+- Einstellungsseiten zeigen, wenn die Bedienungshilfe aus oder von Android gesperrt ist, mit Schritt-für-Schritt-Knöpfen.

@@ -200,11 +200,15 @@ class Island(private val svc: EdgeService) {
 
     private fun landscape() = wm.defaultDisplay.rotation.let { it == Surface.ROTATION_90 || it == Surface.ROTATION_270 }
 
-    private fun update() {
+    private fun update() = try { doUpdate(); prefs.edit().remove("island_err").apply() } catch (e: Throwable) {
+        prefs.edit().putString("island_err", e.javaClass.simpleName + ": " + e.message).apply(); remove()
+    }
+
+    private fun doUpdate() {
         val f = flash?.takeIf { it.until > System.currentTimeMillis() }
         if (f == null) flash = null
         val act = if (enabled && screenOn) LiveActivity.detect(svc) else null
-        val idle = enabled && screenOn && prefs.getBoolean("island_idle", false)
+        val idle = enabled && screenOn && prefs.getBoolean("island_idle", true)
         if (!enabled || !screenOn || landscape() || (act == null && f == null && !idle)) { remove(); return }
         ensure()
         view?.set(act, f)
@@ -220,7 +224,7 @@ class Island(private val svc: EdgeService) {
             gravity = Gravity.TOP or Gravity.START
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
-        try { wm.addView(v, p); view = v; lp = p } catch (_: Exception) {}
+        wm.addView(v, p); view = v; lp = p
     }
 
     /** Fenster genau so groß wie die Pille, damit Berührungen daneben normal durchgehen. */
@@ -272,8 +276,11 @@ class IslandView(
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF98989F.toInt() }
 
+    private var sized = false
+
     fun set(a: LiveActivity?, f: Island.Flash?) {
-        val kindChanged = a?.kind != act?.kind || (f == null) != (flash == null)
+        val kindChanged = !sized || a?.kind != act?.kind || (f == null) != (flash == null)
+        sized = true
         act = a; flash = f
         if (a == null) expanded = false
         if (kindChanged) layoutTarget() else invalidate()

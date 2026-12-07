@@ -413,6 +413,29 @@ class ShotTest {
         c.pause().stop().destroy()
     }
 
+    @Test fun idleIslandGetsRealSize() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        var size: android.graphics.Rect? = null
+        val v = IslandView(app, 72, 72, { size = it }, {})
+        v.set(null, null)            // nur die kleine Pille, nichts läuft
+        assertTrue("Pille bekommt eine Größe", (size?.width() ?: 0) > 50)
+    }
+
+    @Test fun standbyTryOutStaysWhileHeldUpright() {
+        val c = Robolectric.buildActivity(StandByActivity::class.java).setup().also { idle() }
+        val sensor = shadowOf(c.get().getSystemService(android.hardware.SensorManager::class.java))
+            .let { org.robolectric.shadows.ShadowSensor.newInstance(android.hardware.Sensor.TYPE_ACCELEROMETER) }
+        fun feed(x: Float, y: Float, z: Float) {
+            val e = org.robolectric.shadows.SensorEventBuilder.newBuilder().setSensor(sensor).setValues(floatArrayOf(x, y, z)).build()
+            c.get().onSensorChanged(e)
+        }
+        repeat(3) { feed(0f, 9.8f, 0.5f); org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(1000)) }
+        assertTrue("Ausprobieren darf hochkant nicht sofort schließen", !c.get().isFinishing)
+        feed(9.8f, 0f, 0.5f)
+        repeat(3) { feed(0f, 9.8f, 0.5f); org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(1000)) }
+        assertTrue("nach Querlegen + hochkant wird beendet", c.get().isFinishing)
+    }
+
     @Test fun launcherHome() {
         val c = open(LauncherActivity::class.java)
         shot(c.get(), "30_home", true)

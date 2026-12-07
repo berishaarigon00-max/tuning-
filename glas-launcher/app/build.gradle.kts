@@ -11,8 +11,8 @@ android {
         applicationId = "de.glas.launcher"
         minSdk = 31 // Android 12+: Unschärfe-Effekte (Galaxy S22 und neuer)
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
     }
 
     buildTypes {
@@ -30,6 +30,7 @@ android {
 }
 
 dependencies {
+    implementation("com.android.tools.build:apksig:8.5.2") // Symbol-Paket auf dem Handy signieren
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("org.json:json:20240303") // echtes org.json für Tests außerhalb von Android

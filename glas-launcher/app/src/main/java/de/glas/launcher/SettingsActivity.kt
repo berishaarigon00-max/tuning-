@@ -534,6 +534,15 @@ class SettingsActivity : Activity() {
             r.addView(Ui.text(this@SettingsActivity, "Getönt", 15f, TXT2))
             custom(r)
         }
+        group("Symbol-Paket", "Erstellt die App „Glas Symbole“ mit allen Symbolen im gewählten Stil. Danach in Good Lock → Theme Park → Symbol → „Glas Symbole“ wählen, dann gelten die Symbole überall im System. Nach einem Stilwechsel einfach neu erstellen.") {
+            nav("Symbol-Paket erstellen", 0xFF5856D6.toInt() to "grid", if (IconPack.installed(this@SettingsActivity)) "Installiert" else null) { makeIconPack() }
+            nav("Theme Park öffnen", 0xFFFF9500.toInt() to "contrast") {
+                val i = packageManager.getLaunchIntentForPackage("com.samsung.android.themedesigner")
+                if (i != null) startActivity(i)
+                else try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("samsungapps://ProductDetail/com.samsung.android.themedesigner"))) }
+                catch (_: Exception) { Toast.makeText(this@SettingsActivity, "Theme Park gibt es in Good Lock (Galaxy Store)", Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 
     private fun Page.lockPage() {
@@ -603,6 +612,18 @@ class SettingsActivity : Activity() {
                 if (b.hasPods) { nav("Links", value = v(b.left), click = null); nav("Rechts", value = v(b.right), click = null); nav("Case", value = v(b.case), click = null) }
                 else nav(b.name, value = v(b.single), click = null)
             }
+        }
+    }
+
+    private fun makeIconPack() {
+        if (!packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, "Bitte „Unbekannte Apps installieren“ für Glas erlauben und dann nochmal tippen", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        Toast.makeText(this, "Symbol-Paket wird erstellt …", Toast.LENGTH_SHORT).show()
+        IconPack.createAndInstall(this) { err ->
+            if (err != null) Toast.makeText(this, "Symbol-Paket fehlgeschlagen: $err", Toast.LENGTH_LONG).show()
         }
     }
 

@@ -128,3 +128,11 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
 ## Neu in Version 1.8
 
 - **Dunkel, Klar & Getönt ohne weiße Flächen:** Manche Apps bringen eine eigene weiße Fläche im Symbol mit, zum Beispiel Play Store oder Maps. Diese Fläche wird jetzt entfernt, sodass nur das farbige Motiv auf dem dunklen Grund steht. Das gilt auch für den Standard-Stil ohne Hintergrund-Fläche.
+
+## Neu in Version 1.9
+
+- **Symbol-Paket für Theme Park:** Darstellung & Glas → „Symbol-Paket erstellen“.
+  - Glas baut daraus die App „Glas Symbole“ mit allen deinen Symbolen im gewählten Stil und installiert sie. Dafür muss einmal „Unbekannte Apps installieren“ für Glas erlaubt werden.
+  - Danach in Good Lock → Theme Park → Symbol das Paket „Glas Symbole“ wählen. Dann sehen die Symbole auch in Samsungs Einstellungen, im Teilen-Menü und in der Liste der offenen Apps so aus.
+  - Das Paket funktioniert auch mit anderen Launchern, die Symbol-Pakete unterstützen.
+  - Nach einem Stilwechsel oder neuen Apps einfach neu erstellen. Das Paket wird dann aktualisiert.

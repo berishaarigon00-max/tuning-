@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.os.Looper
 import android.os.Process
 import android.service.notification.StatusBarNotification
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
@@ -324,6 +325,92 @@ class ShotTest {
         val c = Canvas(sheet); c.drawColor(0xFF8A9AA8.toInt())
         listOf(IconFactory.render(legacy, sz, Look.STYLE_DEFAULT, withBg = true), a, b, bare).forEachIndexed { i, bm -> c.drawBitmap(bm, 10f + i * 210, 10f, null) }
         File(out, "42_dunkel_ohne_weisse_flaeche.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun glassWallpapers() {
+        val w = 270; val h = 585
+        val sheet = Bitmap.createBitmap(Walls.ALL.size * (w + 10) + 10, 2 * (h + 10) + 10, Bitmap.Config.ARGB_8888)
+        val c = Canvas(sheet); c.drawColor(android.graphics.Color.WHITE)
+        Walls.ALL.indices.forEach { i ->
+            listOf(false, true).forEachIndexed { r, dark -> c.drawBitmap(Walls.render(i, w, h, dark), 10f + i * (w + 10), 10f + r * (h + 10), null) }
+        }
+        File(out, "70_glas_hintergruende.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val s = open(SettingsActivity::class.java)
+        tap(s.get(), "Hintergrundbild"); shot(s.get(), "71_einst_hintergrund", false)
+        s.pause().stop().destroy()
+    }
+
+    private fun liveNotifications(): List<StatusBarNotification> {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val pi = PendingIntent.getActivity(app, 0, Intent(app, SettingsActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        fun sbn(pkg: String, id: Int, b: Notification.Builder) = @Suppress("DEPRECATION")
+            StatusBarNotification(pkg, pkg, id, null, 0, 0, 0, b.build(), Process.myUserHandle(), System.currentTimeMillis())
+        val timer = Notification.Builder(app, "x").setSmallIcon(android.R.drawable.ic_dialog_info).setOngoing(true)
+            .setContentTitle("Timer").setContentText("Nudeln").setUsesChronometer(true).setChronometerCountDown(true)
+            .setWhen(System.currentTimeMillis() + 4 * 60_000 + 32_000).setContentIntent(pi)
+            .addAction(Notification.Action.Builder(null, "Pause", pi).build()).addAction(Notification.Action.Builder(null, "Stopp", pi).build())
+        val call = Notification.Builder(app, "x").setSmallIcon(android.R.drawable.ic_dialog_info).setOngoing(true)
+            .setCategory(Notification.CATEGORY_CALL).setContentTitle("Lena").setContentText("Laufender Anruf")
+            .setUsesChronometer(true).setWhen(System.currentTimeMillis() - 83_000).setContentIntent(pi)
+            .addAction(Notification.Action.Builder(null, "Lautsprecher", pi).build()).addAction(Notification.Action.Builder(null, "Auflegen", pi).build())
+        val dl = Notification.Builder(app, "x").setSmallIcon(android.R.drawable.ic_dialog_info).setOngoing(true)
+            .setContentTitle("Paket.zip").setContentText("Download läuft").setProgress(100, 62, false)
+        return listOf(sbn("com.sec.android.app.clockpackage", 10, timer), sbn("com.samsung.android.dialer", 11, call), sbn("com.android.providers.downloads", 12, dl))
+    }
+
+    @Test fun liveActivityDetection() {
+        val n = liveNotifications()
+        val kinds = n.mapNotNull { LiveActivity.from(it, "de.glas.launcher")?.kind }
+        assertTrue(kinds == listOf("timer", "call", "progress"))
+        val t = LiveActivity.from(n[0], "de.glas.launcher")!!
+        assertTrue(t.chronoText()!!.startsWith("4:3"))
+        BadgeService.instance = object : BadgeService() { override fun getActiveNotifications() = n.toTypedArray() }
+        BadgeService.connected = true
+        assertTrue(LiveActivity.detect(org.robolectric.RuntimeEnvironment.getApplication())?.kind == "call") // Anruf hat Vorrang
+    }
+
+    @Test fun islandLooks() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val n = liveNotifications()
+        val call = LiveActivity.from(n[1], "x")!!; val timer = LiveActivity.from(n[0], "x")!!; val dl = LiveActivity.from(n[2], "x")!!
+        val art = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFE53935.toInt()) }
+        val media = LiveActivity("media", "p", "Song Titel", "Künstlerin", art = art, playing = true)
+        val W = 1080; val rows = mutableListOf<Bitmap>()
+        fun render(a: LiveActivity?, f: Island.Flash?, expand: Boolean): Bitmap {
+            val v = IslandView(app, 72, 72, {}, {})
+            v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(560, View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, W, 560)
+            v.set(a, f); idle()
+            if (expand) { v.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, W / 2f, 40f, 0)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600)); idle()
+                v.dispatchTouchEvent(MotionEvent.obtain(0, 700, MotionEvent.ACTION_UP, W / 2f, 40f, 0)) }
+            idle()
+            return Bitmap.createBitmap(W, 560, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).apply { drawColor(0xFF8899AA.toInt()); v.draw(this) } }
+        }
+        listOf(render(call, null, false), render(timer, null, false), render(media, null, false), render(dl, null, false),
+            render(null, Island.Flash("bellslash", "Lautlos", 0xFFFF453A.toInt(), 0), false)).forEach { rows += Bitmap.createBitmap(it, 0, 0, W, 140) }
+        rows += render(call, null, true); rows += render(media, null, true)
+        val sheet = Bitmap.createBitmap(W, rows.sumOf { it.height }, Bitmap.Config.ARGB_8888)
+        var y = 0f; Canvas(sheet).apply { rows.forEach { drawBitmap(it, 0f, y, null); y += it.height } }
+        File(out, "80_dynamic_island.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun lockScreenLiveActivity() {
+        installFakeNotifications()
+        val fake = liveNotifications().take(1) + (BadgeService.instance!!.activeNotifications.toList())
+        BadgeService.instance = object : BadgeService() { override fun getActiveNotifications() = fake.toTypedArray() }
+        val c = open(LockScreenActivity::class.java)
+        shot(c.get(), "55_sperrbildschirm_live", true)
+        assertTrue("Timer" in all(c.get().window.decorView).filterIsInstance<TextView>().map { it.text.toString() })
+        c.pause().stop().destroy()
+    }
+
+    @Config(qualifiers = "w780dp-h360dp-land-xxhdpi")
+    @Test fun standby() {
+        val c = Robolectric.buildActivity(StandByActivity::class.java).setup().also { idle() }
+        shot(c.get(), "90_standby_uhr", false)
+        all(c.get().window.decorView).filterIsInstance<Pager>().first().snapTo(1, false); shot(c.get(), "91_standby_widgets", false)
+        all(c.get().window.decorView).filterIsInstance<Pager>().first().snapTo(2, false); shot(c.get(), "92_standby_hintergrund", false)
+        c.pause().stop().destroy()
     }
 
     @Test fun launcherHome() {

@@ -51,6 +51,7 @@ class LockPreviewView(ctx: Context, var cfg: LockConfig, private val scale: Floa
         cfg = c
         when (c.type) {
             LockStyles.COLOR -> { bg.setImageDrawable(null); bg.background = LockStyles.gradient(c.colors) }
+            LockStyles.GLAS -> { bg.background = null; bg.setImageBitmap(Walls.render(c.colors, 360, 780, Walls.isDark(context))) }
             LockStyles.PHOTO, LockStyles.SHUFFLE -> {
                 bg.background = null
                 val f = LockStyles.currentImage(context, c, event)
@@ -177,6 +178,7 @@ class LockGalleryActivity : Activity() {
         sheet.addView(Ui.text(this, "Neuer Sperrbildschirm", 20f, weight = 700), Ui.llp(-2, -2, b = 18.dp))
         val row = Ui.hbox(this)
         listOf(Triple(LockStyles.PHOTO, "photo", 0xFF0A84FF.toInt()), Triple(LockStyles.SHUFFLE, "rotate", 0xFFFF9F0A.toInt()),
+            Triple(LockStyles.GLAS, "photo", 0xFF30B0C7.toInt()),
             Triple(LockStyles.COLOR, "contrast", 0xFFBF5AF2.toInt()), Triple(LockStyles.SYSTEM, "grid", 0xFF8E8E93.toInt())).forEach { (type, glyph, color) ->
             val col = Ui.vbox(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
             col.addView(FrameLayout(this).apply {
@@ -306,6 +308,22 @@ class LockEditorActivity : Activity() {
                     }, Ui.llp(40.dp, 40.dp, r = 10.dp))
                 }
                 panel.addView(row)
+            }
+            LockStyles.GLAS -> {
+                title("GLAS-HINTERGRUND · " + Walls.byIndex(cfg.colors).name.uppercase())
+                val row = Ui.hbox(this)
+                Walls.ALL.indices.forEach { i ->
+                    row.addView(android.widget.ImageView(this).apply {
+                        setImageBitmap(Walls.render(i, 120, 260, Walls.isDark(this@LockEditorActivity)))
+                        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                        clipToOutline = true
+                        background = Ui.round(10f.dp, 0)
+                        foreground = if (i == cfg.colors) android.graphics.drawable.GradientDrawable().apply { cornerRadius = 10f.dp; setStroke(3.dp, Color.WHITE) } else null
+                        setOnClickListener { cfg.colors = i; refresh(); showPanel("background") }
+                    }, Ui.llp(0, 96.dp, 1f, r = 6.dp))
+                }
+                panel.addView(row, Ui.llp(-1, -2))
+                panel.addView(Ui.text(this, "Hell oder dunkel – passend zum Dunkelmodus.", 12f, Ui.TEXT2), Ui.llp(-2, -2, t = 8.dp))
             }
             else -> { title("ANDROID-HINTERGRUND"); panel.addView(Ui.text(this, "Zeigt dein normales Hintergrundbild.", 14f, Color.WHITE)) }
         }

@@ -24,6 +24,8 @@ class EdgeService : AccessibilityService() {
     }
     private var pill: View? = null
     val buds by lazy { BudsWatcher(this) }
+    val island by lazy { Island(this) }
+    val standby by lazy { StandByWatcher(this) }
 
     /** Bildschirm geht aus → Glas-Sperrbildschirm schon bereitlegen (wie beim Original sofort sichtbar beim Einschalten). */
     private val screenOff = object : android.content.BroadcastReceiver() {
@@ -45,15 +47,25 @@ class EdgeService : AccessibilityService() {
         registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
         refresh()
         buds.start()
+        island.start()
+        standby.start()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Walls.syncDarkMode(this)   // Glas-Hintergrund hell/dunkel nachziehen
+        island.refresh()           // im Querformat ausblenden
+    }
     override fun onInterrupt() {}
 
     override fun onDestroy() {
         removeStrips(); prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
         try { unregisterReceiver(screenOff) } catch (_: Exception) {}
         buds.stop()
+        island.stop()
+        standby.stop()
         if (instance === this) instance = null
         super.onDestroy()
     }

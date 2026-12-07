@@ -113,6 +113,16 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-            <receiver android:name=".IconPack$InstallResult" android:exported="false" />
+            <activity
+            android:name=".StandByActivity"
+            android:theme="@style/Theme.Glas.Lock"
+            android:launchMode="singleTask"
+            android:taskAffinity="de.glas.launcher.standby"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false" />
+        <receiver android:name=".IconPack$InstallResult" android:exported="false" />
     </application>
 </manifest>

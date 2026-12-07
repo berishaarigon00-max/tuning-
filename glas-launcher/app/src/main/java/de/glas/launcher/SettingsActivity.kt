@@ -332,9 +332,14 @@ class SettingsActivity : Activity() {
             nav("Bedienungshilfen", 0xFF007AFF.toInt() to "person") { push("Bedienungshilfen") { accessibilityPage() } }
             nav("Sperrbildschirm", 0xFF5856D6.toInt() to "lockclosed", if (prefs.getBoolean("lock_screen", false)) "An" else "Aus") {
                 push("Sperrbildschirm") { lockPage() } }
+            nav("Dynamic Island", 0xFF1C1C1E.toInt() to "focus", if (prefs.getBoolean("island", true)) "An" else "Aus") {
+                push("Dynamic Island") { islandPage() } }
+            nav("Standby", 0xFFFF453A.toInt() to "moon", if (prefs.getBoolean("standby", true)) "An" else "Aus") {
+                push("Standby") { standbyPage() } }
             nav("Navigationsleiste", 0xFF8E8E93.toInt() to "chevdown", if (prefs.getBoolean("nav_pill", false)) "Balken" else null) {
                 push("Navigationsleiste") { navPage() } }
-            nav("Hintergrundbild", 0xFF32ADE6.toInt() to "photo") { wallpaper() }
+            nav("Hintergrundbild", 0xFF32ADE6.toInt() to "photo", prefs.getInt("wall_id", -1).takeIf { it >= 0 }?.let { Walls.byIndex(it).name }) {
+                push("Hintergrundbild") { wallpaperPage() } }
             nav("Suche", 0xFF8E8E93.toInt() to "search") { startActivity(Intent(this@SettingsActivity, SpotlightActivity::class.java)) }
         }
         group {
@@ -586,6 +591,35 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun Page.islandPage() {
+        val edge = EdgeService.enabled(this@SettingsActivity)
+        text("Die schwarze Pille um die Frontkamera zeigt, was gerade läuft: Anrufe, Timer und Stoppuhr, Navigation, Musik mit Cover und Downloads. Beim Laden und beim Umschalten auf lautlos erscheint sie kurz.")
+        group(footer = "Antippen öffnet die App. Lange drücken klappt die Insel groß auf – mit Tasten wie Pause, Weiter oder Auflegen. Nach oben wischen klappt sie wieder zu.") {
+            toggle("Dynamic Island", 0xFF1C1C1E.toInt() to "focus", key = "island", def = true,
+                sub = if (edge) null else "Braucht die Glas-Bedienungshilfe")
+            toggle("Kleine Pille immer zeigen", key = "island_idle", def = false, sub = "Auch wenn nichts läuft")
+        }
+        group(footer = "Musik, Anrufe und Timer erkennt Glas über den Mitteilungszugriff.") {
+            perm("Mitteilungszugriff", 0xFFFF3B30.toInt() to "bell", "Für Musik, Anrufe & Timer", notificationAccess()) { openListenerAccess() }
+            perm("Glas-Bedienungshilfe", 0xFF007AFF.toInt() to "person", "Damit die Insel über jeder App liegt", edge) { sys(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            nav("Vorschau anzeigen", 0xFF5856D6.toInt() to "focus") {
+                val i = EdgeService.instance?.island
+                if (i == null) Toast.makeText(this@SettingsActivity, "Bitte zuerst die Glas-Bedienungshilfe einschalten", Toast.LENGTH_LONG).show()
+                else i.show(Island.Flash("bell", "Glas", Color.WHITE, 0))
+            }
+        }
+    }
+
+    private fun Page.standbyPage() {
+        text("Liegt das Handy beim Laden quer, zeigt Glas eine große Uhr mit Kalender und Akku – wie ein Wecker auf dem Nachttisch. Nachts wird alles rot und gedimmt, damit es nicht blendet.")
+        group(footer = "Glas prüft die Lage nur während des Ladens und bei eingeschaltetem Bildschirm. Wischen nach oben oder Abstecken beendet Standby.") {
+            toggle("Standby beim Laden", 0xFFFF453A.toInt() to "moon", key = "standby", def = true,
+                sub = if (EdgeService.enabled(this@SettingsActivity)) null else "Braucht die Glas-Bedienungshilfe")
+            toggle("Nachtmodus (rot)", key = "standby_night", def = true, sub = "Von 22 bis 6 Uhr")
+            nav("Jetzt ausprobieren", 0xFF5856D6.toInt() to "moon") { startActivity(Intent(this@SettingsActivity, StandByActivity::class.java)) }
+        }
+    }
+
     private fun Page.budsPage() {
         val edge = EdgeService.enabled(this@SettingsActivity)
         text("Verbindest du Kopfhörer, fährt unten ein Fenster mit dem Akkustand hoch. Bei Ohrhörern mit Case wird links, rechts und das Case einzeln angezeigt – so brauchst du keine Extra-App mehr.")
@@ -824,6 +858,58 @@ class SettingsActivity : Activity() {
     private fun pkgOrSys(vararg pkgs: String) {
         val i = pkgs.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
         if (i != null) startActivity(i) else sys(Settings.ACTION_SETTINGS)
+    }
+
+    /** Glas-Hintergründe mit Vorschau (hell links, dunkel rechts), dazu eigenes Foto. */
+    private fun Page.wallpaperPage() {
+        val cur = prefs.getInt("wall_id", -1)
+        text("Eigene Glas-Hintergründe, jeweils hell und dunkel. Tippe auf einen, um ihn zu setzen.")
+        val grid = android.widget.GridLayout(this@SettingsActivity).apply { columnCount = 2 }
+        val w = (resources.displayMetrics.widthPixels - 16.dp * 2 - 12.dp) / 2
+        Walls.ALL.forEachIndexed { i, d ->
+            val cell = Ui.vbox(this@SettingsActivity).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            val pair = Ui.hbox(this@SettingsActivity).apply {
+                clipToOutline = true
+                background = Ui.round(18f.dp, 0)
+                foreground = if (i == cur) android.graphics.drawable.GradientDrawable().apply { cornerRadius = 18f.dp; setStroke(3.dp, BLUE) } else null
+            }
+            for (dark in listOf(false, true)) pair.addView(android.widget.ImageView(this@SettingsActivity).apply {
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                setImageBitmap(Walls.render(i, 160, 346, dark))
+            }, Ui.llp(0, -1, 1f))
+            cell.addView(pair, Ui.llp(w, (w * 1.05f).toInt()))
+            cell.addView(Ui.text(this@SettingsActivity, d.name, 14f, if (i == cur) BLUE else TXT, if (i == cur) 600 else 400), Ui.llp(-2, -2, t = 6.dp, b = 14.dp))
+            cell.setOnClickListener { askWallTarget(i) }
+            grid.addView(cell, android.widget.GridLayout.LayoutParams().apply { width = w; setMargins(0, 0, if (i % 2 == 0) 12.dp else 0, 0) })
+        }
+        view(grid)
+        group(footer = "Ist „Automatisch“ an, wechselt der Hintergrund mit dem Dunkelmodus von Android (z. B. bei Sonnenuntergang).") {
+            toggle("Hell/Dunkel automatisch", 0xFF5856D6.toInt() to "contrast", key = "wall_auto", def = true) { Walls.syncDarkMode(this@SettingsActivity) }
+        }
+        group {
+            nav("Eigenes Foto oder Android-Hintergründe", 0xFF32ADE6.toInt() to "photo") {
+                prefs.edit().putInt("wall_id", -1).apply(); wallpaper() }
+            nav("Sperrbildschirme anpassen", 0xFF5856D6.toInt() to "lockclosed") {
+                startActivity(Intent(this@SettingsActivity, LockGalleryActivity::class.java)) }
+        }
+    }
+
+    private fun askWallTarget(i: Int) {
+        val opts = arrayOf("Sperr- & Home-Bildschirm", "Nur Home-Bildschirm", "Nur Sperrbildschirm")
+        android.app.AlertDialog.Builder(this).setTitle(Walls.byIndex(i).name).setItems(opts) { _, which ->
+            val target = listOf("both", "home", "lock")[which]
+            Toast.makeText(this, "Hintergrund wird gesetzt …", Toast.LENGTH_SHORT).show()
+            Thread {
+                Walls.apply(applicationContext, i, target)
+                // Glas-Sperrbildschirm gleich mit umstellen, damit beide zusammenpassen
+                if (target != "home") {
+                    val cfg = LockStyles.all(this).firstOrNull { it.type == LockStyles.GLAS && it.colors == i }
+                        ?: LockConfig(type = LockStyles.GLAS, colors = i).also { LockStyles.upsert(this, it) }
+                    LockStyles.setActive(this, cfg.id)
+                }
+                runOnUiThread { stack.lastOrNull()?.let { rebuild(it) } }
+            }.start()
+        }.setNegativeButton("Abbrechen", null).show()
     }
 
     private fun wallpaper() {

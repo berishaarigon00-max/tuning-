@@ -136,3 +136,10 @@ Zurück zum Samsung-Launcher: Einstellungen → Apps → Standard-Apps → Start
   - Danach in Good Lock → Theme Park → Symbol das Paket „Glas Symbole“ wählen. Dann sehen die Symbole auch in Samsungs Einstellungen, im Teilen-Menü und in der Liste der offenen Apps so aus.
   - Das Paket funktioniert auch mit anderen Launchern, die Symbol-Pakete unterstützen.
   - Nach einem Stilwechsel oder neuen Apps einfach neu erstellen. Das Paket wird dann aktualisiert.
+
+## Neu in Version 2.0
+
+- **Glas-Hintergründe:** 7 eigene Motive (Blüte, Wellen, Polarlicht, Dünen, Prisma, Ringe, Nebel), jeweils hell und dunkel. Sie wechseln automatisch mit dem Dunkelmodus und lassen sich für Home, Sperrbildschirm oder beide setzen (Einstellungen → Hintergrund).
+- **Dynamic Island:** eine schwarze Pille an der Kamera-Aussparung. Sie zeigt Anrufe mit Dauer, Timer, Musik mit Cover und Pegel, Downloads mit Fortschrittsring, kurze Hinweise (Laden %, Lautlos/Vibration) und aktive Navigation. Lang drücken klappt sie auf (Steuerung bzw. Aktionen wie „Auflegen“), Tippen öffnet die App, Wischen nach oben schließt sie.
+- **Live-Aktivitäten auf dem Sperrbildschirm:** laufende Timer, Anrufe und Fortschritte als eigene Karte mit tickender Zeit.
+- **Standby:** Das Handy quer hinstellen, während es lädt und gesperrt ist → große Uhr, Widgets (Akku, Wecker) oder Hintergrund zum Durchwischen. Nachts (22–6 Uhr) schaltet es auf gedimmtes Rot.

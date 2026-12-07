@@ -122,6 +122,7 @@ class LauncherActivity : Activity() {
         today.refresh()
         refreshIcons()
         if (layoutReady) applyPendingSort()
+        Walls.syncDarkMode(this)
     }
 
     /** Wunsch aus den Einstellungen: „Alphabetisch sortieren“. */

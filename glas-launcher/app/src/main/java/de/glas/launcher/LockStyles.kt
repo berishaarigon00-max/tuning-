@@ -42,7 +42,7 @@ data class LockConfig(
 }
 
 object LockStyles {
-    const val SYSTEM = "system"; const val PHOTO = "photo"; const val SHUFFLE = "shuffle"; const val COLOR = "color"
+    const val SYSTEM = "system"; const val PHOTO = "photo"; const val SHUFFLE = "shuffle"; const val COLOR = "color"; const val GLAS = "glas"
     const val GLASS_INK = 0xB3FFFFFF.toInt()
 
     /** Schriften für die Uhr: Name → (Familie, Stärke). */
@@ -60,7 +60,7 @@ object LockStyles {
         intArrayOf(0xFF232526.toInt(), 0xFF414345.toInt()),
         intArrayOf(0xFFF7797D.toInt(), 0xFFC471ED.toInt(), 0xFF12C2E9.toInt()),
     )
-    val TYPE_NAMES = mapOf(SYSTEM to "Android-Hintergrund", PHOTO to "Foto", SHUFFLE to "Fotoshuffle", COLOR to "Farbe")
+    val TYPE_NAMES = mapOf(SYSTEM to "Android-Hintergrund", PHOTO to "Foto", SHUFFLE to "Fotoshuffle", COLOR to "Farbe", GLAS to "Glas-Hintergrund")
 
     private fun prefs(c: Context) = c.getSharedPreferences("launcher", Context.MODE_PRIVATE)
     fun dir(c: Context) = File(c.filesDir, "lock").apply { mkdirs() }
@@ -154,7 +154,7 @@ object LockStyles {
     fun applySystemWallpaper(c: Context, cfg: LockConfig, alsoHome: Boolean) {
         if (cfg.type == SYSTEM) return
         val dm = c.resources.displayMetrics
-        val bmp: Bitmap = currentImage(c, cfg, "show")?.let { decode(it, dm.heightPixels) } ?: run {
+        val bmp: Bitmap = (if (cfg.type == GLAS) Walls.full(c, cfg.colors) else null) ?: currentImage(c, cfg, "show")?.let { decode(it, dm.heightPixels) } ?: run {
             Bitmap.createBitmap(dm.widthPixels, dm.heightPixels, Bitmap.Config.ARGB_8888).also { b ->
                 Canvas(b).drawRect(0f, 0f, b.width.toFloat(), b.height.toFloat(), Paint().apply {
                     shader = LinearGradient(0f, 0f, b.width.toFloat(), b.height.toFloat(), GRADIENTS[cfg.colors.coerceIn(0, GRADIENTS.size - 1)], null, Shader.TileMode.CLAMP)

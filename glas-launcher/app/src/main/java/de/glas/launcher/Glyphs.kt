@@ -89,6 +89,12 @@ object Glyphs {
             "trash" -> { line(4.5f, 6.5f, 19.5f, 6.5f); c.drawPath(p(9.5f, 6.5f, 10f, 3.8f, 14f, 3.8f, 14.5f, 6.5f), st); c.drawPath(p(6.5f, 6.5f, 7.5f, 20.5f, 16.5f, 20.5f, 17.5f, 6.5f), st) }
             "add" -> { rr(4f, 4f, 20f, 20f, 4f); line(12f, 8.5f, 12f, 15.5f); line(8.5f, 12f, 15.5f, 12f) }
             "pencil" -> { c.drawPath(p(4f, 20f, 5f, 15.5f, 15.5f, 5f, 19f, 8.5f, 8.5f, 19f, close = true), st); line(13f, 7.5f, 16.5f, 11f) }
+            "phone" -> c.drawPath(Path().apply {
+                moveTo(6.5f * s, 3.5f * s); lineTo(9.5f * s, 3.5f * s); lineTo(11f * s, 8f * s); lineTo(8.8f * s, 9.8f * s)
+                quadTo(10.5f * s, 13.5f * s, 14.2f * s, 15.2f * s); lineTo(16f * s, 13f * s); lineTo(20.5f * s, 14.5f * s); lineTo(20.5f * s, 17.5f * s)
+                quadTo(20.5f * s, 20.5f * s, 17.5f * s, 20.5f * s); quadTo(4f * s, 19.5f * s, 3.5f * s, 6.5f * s); quadTo(3.5f * s, 3.5f * s, 6.5f * s, 3.5f * s); close()
+            }, fi)
+            "bolt" -> c.drawPath(p(13.5f, 2.5f, 5.5f, 13.5f, 11.5f, 13.5f, 10.5f, 21.5f, 18.5f, 10.5f, 12.5f, 10.5f).apply { close() }, fi)
             "buds" -> { circle(7.5f, 7f, 3.5f); rr(6.3f, 9f, 8.7f, 19f, 1.2f); circle(16.5f, 7f, 3.5f); rr(15.3f, 9f, 17.7f, 19f, 1.2f) }
             "battery" -> { rr(2.5f, 7f, 19f, 17f, 3f); rr(20.3f, 10f, 22f, 14f, 1f, fi); rr(5f, 9.5f, 12f, 14.5f, 1.2f, fi) }
             "bell" -> { c.drawPath(p(6f, 17f, 6f, 11f, 7f, 7.5f, 12f, 5f, 17f, 7.5f, 18f, 11f, 18f, 17f), st); line(4f, 17f, 20f, 17f); arc(12f, 18.5f, 2.2f, 0f, 180f) }

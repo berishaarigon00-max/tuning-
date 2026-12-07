@@ -159,6 +159,7 @@ open class NotificationCenterActivity : Activity() {
         val cfg = LockStyles.active(this)
         when (cfg.type) {
             LockStyles.COLOR -> { bg.setImageDrawable(null); bg.background = LockStyles.gradient(cfg.colors) }
+            LockStyles.GLAS -> { bg.background = null; bg.setImageBitmap(Walls.full(this, cfg.colors)) }
             LockStyles.PHOTO, LockStyles.SHUFFLE -> {
                 bg.background = null
                 bg.setImageBitmap(LockStyles.currentImage(this, cfg, nextEvent)?.let { LockStyles.decode(it, resources.displayMetrics.heightPixels) })
@@ -202,6 +203,7 @@ open class NotificationCenterActivity : Activity() {
     private fun render() {
         listBox.removeAllViews()
         mediaCard()?.let { listBox.addView(it, Ui.llp(-1, -2, b = 12.dp)) }
+        LiveActivity.detect(this, withMedia = false)?.let { listBox.addView(liveCard(it), Ui.llp(-1, -2, b = 12.dp)) }
         val svc = BadgeService.instance
         if (svc == null && lockMode) return
         if (svc == null) {
@@ -449,6 +451,33 @@ open class NotificationCenterActivity : Activity() {
         c.addView(Ui.text(this, title, 16f, weight = 600))
         c.addView(Ui.text(this, text, 14f, Ui.TEXT2), Ui.llp(-1, -2, t = 4.dp, b = 12.dp))
         c.addView(pill(button, click))
+        return c
+    }
+
+    /** Live-Aktivität (Anruf, Timer, Navigation, Download) als großes Feld – wie auf dem Original-Sperrbildschirm. */
+    private fun liveCard(a: LiveActivity): View {
+        val c = Ui.hbox(this).apply { background = Ui.glass(26f.dp, 0x48FFFFFF, 0x60FFFFFF); setPadding(16.dp, 14.dp, 16.dp, 14.dp) }
+        c.addView(FrameLayout(this).apply {
+            background = Ui.round(22f.dp, a.color and 0x00FFFFFF or 0x40000000)
+            addView(GlyphView(this@NotificationCenterActivity, a.glyph, a.color), FrameLayout.LayoutParams(24.dp, 24.dp, Gravity.CENTER))
+        }, Ui.llp(44.dp, 44.dp))
+        val t = Ui.vbox(this)
+        t.addView(Ui.text(this, a.title, 16f, weight = 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        if (a.text.isNotEmpty()) t.addView(Ui.text(this, a.text, 14f, Ui.TEXT2).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, Ui.llp(-2, -2, t = 3.dp))
+        if (a.progress >= 0f) t.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000; progress = (a.progress * 1000).toInt(); progressTintList = android.content.res.ColorStateList.valueOf(a.color)
+        }, Ui.llp(-1, 6.dp, t = 8.dp))
+        c.addView(t, Ui.llp(0, -2, 1f, l = 12.dp))
+        a.chronoText()?.let { first ->
+            val tv = Ui.text(this, first, 26f, a.color, 600)
+            val tick = object : Runnable { override fun run() { tv.text = a.chronoText(); if (tv.isAttachedToWindow) tv.postDelayed(this, 1000) } }
+            tv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { v.post(tick) }
+                override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(tick) }
+            })
+            c.addView(tv, Ui.llp(-2, -2, l = 10.dp))
+        }
+        c.setOnClickListener { a.contentIntent?.let { pi -> unlockThen { send(pi, null) } } }
         return c
     }
 

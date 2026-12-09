@@ -10,8 +10,8 @@ android {
         applicationId = "de.socialduo.datenbruecke"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     buildTypes {
         release {

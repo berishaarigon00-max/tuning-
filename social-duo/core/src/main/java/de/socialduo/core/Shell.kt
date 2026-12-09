@@ -276,7 +276,8 @@ abstract class Shell : Activity() {
 1. developers.tiktok.com → „Manage apps“ → „Connect an app“ (falls du schon eine für die Social-Zentrale hast, kannst du sie weiter nutzen).
 2. Produkte hinzufügen: „Login Kit“ und „Content Posting API“ (dort „Direct Post“ einschalten).
 3. Berechtigungen: user.info.basic, user.info.profile, user.info.stats, video.list, video.upload, video.publish.
-4. Bei Login Kit als Redirect URI die Adresse von unten eintragen.
-5. Im Bereich „Sandbox“ dein TikTok-Konto als Testnutzer hinzufügen. Client Key und Client Secret unten eintragen.""")
+4. Bei Login Kit als Plattform „Desktop“ wählen und als Redirect URI die Adresse von unten eintragen (genau so, mit http und :8766).
+5. Die Anmeldung öffnet sich später in Chrome. Danach auf „Zurück zur App“ tippen.
+6. Im Bereich „Sandbox“ dein TikTok-Konto als Testnutzer hinzufügen. Client Key und Client Secret unten eintragen.""")
     }
 }

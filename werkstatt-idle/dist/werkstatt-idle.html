@@ -706,7 +706,7 @@ var WI = (function () {
   function fresh(now) {
     var s = { v: 3, money: 0, totalEarned: 0, runEarned: 0, owned: {}, upgrades: {}, ach: {},
       mbEarned: 0, mbSpent: 0, prestigeCount: 0, talents: {}, diamonds: 0, permCount: 0, offlineCount: 0,
-      starter: false, turboUntil: 0, frenzyUntil: 0, rustAttachedAt: 0, skin: 'default', totalClicks: 0,
+      starter: false, starterOffered: false, turboUntil: 0, frenzyUntil: 0, rustAttachedAt: 0, skin: 'default', totalClicks: 0,
       jobsDone: 0, wrenchClicks: 0, rustClicks: 0, upgradesBought: 0, diamondsBought: 0, purchases: {},
       lastSeen: now, startedAt: now, lastLoginDay: '', loginStreak: 0, daysPlayed: 0, bestProd: 0 };
     GENERATORS.forEach(function (g) { s.owned[g.id] = 0; });
@@ -920,6 +920,7 @@ var WI = (function () {
   }
   function offlineEarnings() {
     var t = now(), away = Math.max(0, t - s.lastSeen) / 1000;
+    s.lastSeen = t;
     if (away < 30) return;
     var cap = WI.offlineCapSec(s), secs = Math.min(away, cap);
     var turbo = Math.max(0, Math.min(s.turboUntil, s.lastSeen + secs * 1000) - s.lastSeen) / 1000;
@@ -1059,6 +1060,13 @@ var WI = (function () {
     modal('Werkstatt verkaufen?', 'Du bekommst <b>+' + int(gain) + ' 🏅 Meisterbriefe</b> und fängst neu an. Geld, Ausbauten, Werkzeuge' +
       (WI.lvl(s, 'erbe') ? '' : ' und Tuning-Upgrades') + ' dieser Runde werden zurückgesetzt.', function () {
       WI.prestige(s); achievements(); refresh(); save(); toast('🏅 +' + int(gain) + ' Meisterbriefe! Neue Werkstatt eröffnet.');
+      if (!s.starter && !s.starterOffered) {
+        s.starterOffered = true; save();
+        setTimeout(function () {
+          modal('🎁 Angebot für Neugründer', 'Das <b>Starterpaket</b>: 400 💎 und <b>dauerhaft +50 % Einkommen</b> – auch nach jedem weiteren Verkauf. Gibt es nur einmal.',
+            function () { switchTab('premium'); }, false, 'Ansehen');
+        }, 1500);
+      }
     }, false, 'Ja, verkaufen');
   });
 
@@ -1107,7 +1115,7 @@ var WI = (function () {
     native: function () { return !!(window.WerkstattBilling && typeof window.WerkstattBilling.buy === 'function'); },
     prices: null,
     price: function (pack) {
-      if (this.native() && !this.prices) { try { this.prices = JSON.parse(window.WerkstattBilling.prices() || '{}'); } catch (e) { this.prices = {}; } }
+      if (this.native() && (!this.prices || !this.prices[pack.id])) { try { this.prices = JSON.parse(window.WerkstattBilling.prices() || '{}'); } catch (e) { this.prices = {}; } }
       return (this.prices && this.prices[pack.id]) || pack.price;
     },
     buy: function (pack) {
@@ -1130,6 +1138,10 @@ var WI = (function () {
     return true;
   }
   window.werkstattPurchase = function (productId, token) { return grant(productId, token); };
+  window.werkstattBillingMessage = function (msg) { toast(msg, 5000); };
+  window.werkstattPricesChanged = function () { Billing.prices = null; refresh(); };
+  window.werkstattSave = function () { save(); };
+  window.werkstattResume = function () { offlineEarnings(); dailyBonus(); refresh(); };
   var packEls = WI.PACKS.map(function (pack) {
     var el = document.createElement('div'); el.className = 'pack' + (pack.once ? ' wide' : '');
     el.innerHTML = '<b>' + (pack.once ? '🎁 ' : '') + pack.name + '</b>' + (pack.tag ? '<span class="tag">' + pack.tag + '</span>' : '') +
@@ -1309,10 +1321,15 @@ var WI = (function () {
     } catch (e) { toast('Der Code ist ungültig.'); }
   });
   $('resetAllBtn').addEventListener('click', function () {
-    modal('Wirklich alles löschen?', 'Alle Fortschritte, Meisterbriefe und Diamanten sind dann weg. Das kann nicht rückgängig gemacht werden.', function () {
-      try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
-      s = WI.fresh(now()); save(); location.reload();
-    }, false, 'Ja, alles löschen');
+    var paid = Object.keys(s.purchases).length > 0;
+    modal('Wirklich alles löschen?', 'Alle Fortschritte, Meisterbriefe, Talente und Diamanten sind dann weg. Das kann nicht rückgängig gemacht werden.' +
+      (paid ? '<br><br><b>Achtung: Auch gekaufte Diamanten' + (s.starter ? ' und das Starterpaket' : '') + ' gehen dabei verloren.</b>' : '') +
+      '<br><br>Tippe zur Bestätigung <b>LÖSCHEN</b> ein:<input id="resetWord" autocomplete="off" style="width:100%;margin-top:8px;padding:9px;border-radius:6px;border:1px solid var(--panel-border);background:var(--bg-alt);color:var(--text-primary);font-size:15px">',
+      function () {
+        if (($('resetWord').value || '').trim().toUpperCase() !== 'LÖSCHEN') { toast('Nicht gelöscht – das Wort stimmte nicht.'); return; }
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
+        s = WI.fresh(now()); save(); location.reload();
+      }, false, 'Endgültig löschen');
   });
 
   // ---------- Anzeige ----------

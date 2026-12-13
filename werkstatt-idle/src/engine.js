@@ -100,7 +100,7 @@ var WI = (function () {
   function fresh(now) {
     var s = { v: 3, money: 0, totalEarned: 0, runEarned: 0, owned: {}, upgrades: {}, ach: {},
       mbEarned: 0, mbSpent: 0, prestigeCount: 0, talents: {}, diamonds: 0, permCount: 0, offlineCount: 0,
-      starter: false, turboUntil: 0, frenzyUntil: 0, rustAttachedAt: 0, skin: 'default', totalClicks: 0,
+      starter: false, starterOffered: false, turboUntil: 0, frenzyUntil: 0, rustAttachedAt: 0, skin: 'default', totalClicks: 0,
       jobsDone: 0, wrenchClicks: 0, rustClicks: 0, upgradesBought: 0, diamondsBought: 0, purchases: {},
       lastSeen: now, startedAt: now, lastLoginDay: '', loginStreak: 0, daysPlayed: 0, bestProd: 0 };
     GENERATORS.forEach(function (g) { s.owned[g.id] = 0; });

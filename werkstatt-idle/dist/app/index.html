@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Werkstatt-Idle</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Werkstatt">
+<meta name="theme-color" content="#1a1c1e">
+<link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIldlcmtzdGF0dC1JZGxlIiwgInNob3J0X25hbWUiOiAiV2Vya3N0YXR0IiwgInN0YXJ0X3VybCI6ICIuIiwgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMxYTFjMWUiLCAidGhlbWVfY29sb3IiOiAiIzFhMWMxZSIsICJpY29ucyI6IFt7InNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWw7YmFzZTY0LFBITjJaeUI0Yld4dWN6MGlhSFIwY0RvdkwzZDNkeTUzTXk1dmNtY3ZNakF3TUM5emRtY2lJSFpwWlhkQ2IzZzlJakFnTUNBeE9USWdNVGt5SWo0OGNtVmpkQ0IzYVdSMGFEMGlNVGt5SWlCb1pXbG5hSFE5SWpFNU1pSWdjbmc5SWpNeUlpQm1hV3hzUFNJak1XRXhZekZsSWk4K1BIUmxlSFFnZUQwaU9UWWlJSGs5SWpFek5pSWdabTl1ZEMxemFYcGxQU0l4TVRnaUlIUmxlSFF0WVc1amFHOXlQU0p0YVdSa2JHVWlQdkNmbXBjOEwzUmxlSFErUEM5emRtYysiLCAic2l6ZXMiOiAiMTkyeDE5MiIsICJ0eXBlIjogImltYWdlL3N2Zyt4bWwifSwgeyJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sO2Jhc2U2NCxQSE4yWnlCNGJXeHVjejBpYUhSMGNEb3ZMM2QzZHk1M015NXZjbWN2TWpBd01DOXpkbWNpSUhacFpYZENiM2c5SWpBZ01DQXhPVElnTVRreUlqNDhjbVZqZENCM2FXUjBhRDBpTVRreUlpQm9aV2xuYUhROUlqRTVNaUlnY25nOUlqTXlJaUJtYVd4c1BTSWpNV0V4WXpGbElpOCtQSFJsZUhRZ2VEMGlPVFlpSUhrOUlqRXpOaUlnWm05dWRDMXphWHBsUFNJeE1UZ2lJSFJsZUhRdFlXNWphRzl5UFNKdGFXUmtiR1VpUHZDZm1wYzhMM1JsZUhRK1BDOXpkbWMrIiwgInNpemVzIjogIjUxMng1MTIiLCAidHlwZSI6ICJpbWFnZS9zdmcreG1sIn1dfQ==">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMWExYzFlIi8+PHRleHQgeD0iOTYiIHk9IjEzNiIgZm9udC1zaXplPSIxMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfmpc8L3RleHQ+PC9zdmc+">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMWExYzFlIi8+PHRleHQgeD0iOTYiIHk9IjEzNiIgZm9udC1zaXplPSIxMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfmpc8L3RleHQ+PC9zdmc+">
+<style>@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/bebas-neue-latin-400-normal.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/inter-latin-400-normal.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/inter-latin-500-normal.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/inter-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/inter-latin-700-normal.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('fonts/inter-latin-800-normal.woff2') format('woff2');}</style>
+<style>
+  :root {
+    --bg: #1a1c1e;
+    --bg-alt: #151719;
+    --panel: #24272a;
+    --panel-border: #383c40;
+    --accent-orange: #e8622c;
+    --accent-orange-dim: #b84e24;
+    --accent-yellow: #f5b942;
+    --text-primary: #ede9e2;
+    --text-secondary: #9a9d9f;
+    --disabled: #4a4d50;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    position: relative;
+  }
+
+  .golden-wrench {
+    position: absolute;
+    z-index: 50;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle at 35% 30%, #fff6c8, #f5b942 55%, #c98a1f 100%);
+    box-shadow: 0 0 16px 4px rgba(245, 185, 66, 0.8);
+    font-size: 24px;
+    cursor: pointer;
+    animation: wrenchPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes wrenchPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+  }
+
+  .rust-parasite {
+    position: absolute;
+    z-index: 40;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle at 35% 30%, #a66a3c, #6b3f22 60%, #3f2415 100%);
+    box-shadow: 0 0 10px 2px rgba(107, 63, 34, 0.7);
+    font-size: 17px;
+    cursor: pointer;
+    animation: rustWiggle 2.4s ease-in-out infinite;
+  }
+  @keyframes rustWiggle {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 22px 20px 16px;
+    gap: 12px;
+  }
+
+  .title {
+    font-family: 'Bebas Neue', 'Inter', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin: 0;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+  .title span {
+    color: var(--accent-orange);
+    display: block;
+    font-size: 15px;
+    letter-spacing: 7px;
+    margin-top: 3px;
+  }
+
+  .money-display { text-align: right; display: flex; flex-direction: column; }
+  .money-label { font-size: 11px; color: var(--text-secondary); }
+  .money-value {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--accent-yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hazard-stripe {
+    height: 6px;
+    background: repeating-linear-gradient(-45deg, var(--accent-yellow), var(--accent-yellow) 10px, var(--bg-alt) 10px, var(--bg-alt) 20px);
+    opacity: 0.85;
+    flex-shrink: 0;
+  }
+
+  main {
+    flex: 1;
+    padding: 20px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .click-zone {
+    background: radial-gradient(circle at 50% 32%, var(--panel) 0%, var(--bg-alt) 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 26px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+    margin-bottom: 4px;
+  }
+  .click-zone:hover { border-color: var(--accent-orange-dim); }
+  .click-zone:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 3px; }
+
+  .cars-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .car-svg { width: 100%; max-width: 260px; height: auto; transition: transform 0.1s ease, max-width 0.2s ease; }
+  .car-svg.bounce { animation: carBounce 0.35s ease; }
+  @keyframes carBounce {
+    0% { transform: scale(1) rotate(0deg); }
+    30% { transform: scale(1.05) rotate(-1deg); }
+    60% { transform: scale(0.98) rotate(1deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .click-hint { margin: 6px 0 0; font-size: 13px; color: var(--text-secondary); }
+  .click-value { margin: 0; font-size: 14px; color: var(--accent-yellow); font-weight: 600; }
+
+  .floating-number {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 700;
+    color: var(--accent-yellow);
+    font-size: 16px;
+    animation: floatUp 0.9s ease-out forwards;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -160%); }
+  }
+
+  .income-line { text-align: center; margin: -6px 0 0; font-size: 13px; color: var(--text-secondary); }
+  .income-line b { color: var(--text-primary); font-weight: 600; }
+
+  .prestige-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .prestige-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .prestige-label { font-size: 13px; font-weight: 600; color: var(--accent-yellow); }
+  .prestige-hint { font-size: 11px; color: var(--text-secondary); }
+  .prestige-btn {
+    flex-shrink: 0;
+    background: var(--accent-orange);
+    color: #1a1c1e;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .prestige-btn:hover:not(:disabled) { background: var(--accent-yellow); }
+  .prestige-btn:disabled { background: var(--disabled); color: var(--text-secondary); cursor: not-allowed; }
+  .prestige-btn:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 2px; }
+
+  .prestige-confirm {
+    background: var(--bg-alt);
+    border: 1px solid var(--accent-yellow);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .prestige-confirm[hidden] { display: none; }
+  .prestige-confirm-actions { display: flex; gap: 8px; }
+  .prestige-confirm-actions button {
+    flex: 1;
+    padding: 9px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  #prestigeConfirmYes { background: var(--accent-orange); color: #1a1c1e; }
+  #prestigeConfirmYes:hover { background: var(--accent-yellow); }
+  #prestigeConfirmNo { background: var(--panel-border); color: var(--text-primary); }
+  #resetConfirmYes { background: #c0392b; color: #ede9e2; }
+  #resetConfirmYes:hover { background: #e74c3c; }
+  #resetConfirmNo { background: var(--panel-border); color: var(--text-primary); }
+
+  .tabs { display: flex; gap: 4px; margin-top: 4px; }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-secondary);
+    padding: 9px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--panel); color: var(--accent-yellow); border-color: var(--accent-orange-dim); }
+
+  .shop-list { display: flex; flex-direction: column; }
+
+  .shop-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--panel-border);
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+  }
+  .shop-row.affordable { opacity: 1; }
+
+  .shop-icon { font-size: 23px; width: 30px; text-align: center; flex-shrink: 0; }
+
+  .shop-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .shop-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .shop-name small { font-weight: 400; color: var(--text-secondary); }
+  .shop-desc { font-size: 12px; color: var(--text-secondary); }
+
+  .buy-btn {
+    flex-shrink: 0;
+    background: var(--accent-orange);
+    color: #1a1c1e;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    min-width: 86px;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .buy-btn:hover:not(:disabled) { background: var(--accent-yellow); }
+  .buy-btn:active:not(:disabled) { transform: scale(0.95); }
+  .buy-btn:disabled { background: var(--disabled); color: var(--text-secondary); cursor: not-allowed; }
+  .buy-btn:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 2px; }
+
+  .achievements-count { font-size: 12px; color: var(--text-secondary); margin: 0 0 4px; text-align: right; }
+  .achievements-list { display: flex; flex-direction: column; }
+
+  .stats-list { display: flex; flex-direction: column; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--panel-border);
+    font-size: 14px;
+  }
+  .stat-label { color: var(--text-secondary); }
+  .stat-value { color: var(--accent-yellow); font-weight: 700; text-align: right; }
+
+  .skins-heading { font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 4px 0 10px; }
+  .skins-list { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid var(--panel-border); }
+  .skin-swatch { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--panel-border); cursor: pointer; }
+  .skin-swatch.selected { border-color: var(--accent-yellow); box-shadow: 0 0 0 2px var(--accent-yellow); }
+  .skin-swatch.locked { opacity: 0.3; cursor: not-allowed; }
+  .achievement-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--panel-border);
+    opacity: 0.45;
+    transition: opacity 0.15s ease;
+  }
+  .achievement-row.unlocked { opacity: 1; }
+  .achievement-icon { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+  .achievement-info { display: flex; flex-direction: column; }
+  .achievement-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .achievement-desc { font-size: 11px; color: var(--text-secondary); }
+
+  .footer {
+    text-align: center;
+    padding: 14px 20px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--panel-border);
+  }
+
+  .reset-all-btn {
+    display: block;
+    margin: 0 auto 20px;
+    padding: 8px 16px;
+    font-size: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .reset-all-btn:hover { color: var(--accent-orange); border-color: var(--accent-orange); }
+
+  .news-ticker {
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 6px 0;
+    white-space: nowrap;
+  }
+  .news-ticker-track {
+    display: inline-block;
+    padding-left: 100%;
+    animation: tickerScroll 32s linear infinite;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  @keyframes tickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 90%;
+    background: var(--panel);
+    border: 1px solid var(--accent-yellow);
+    color: var(--text-primary);
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    z-index: 100;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .car-svg.bounce, .floating-number { animation: none !important; }
+  }
+</style>
+<style>
+  body { background: var(--bg); }
+  .money-value { font-size: 22px; white-space: nowrap; }
+  .title { white-space: nowrap; }
+  .top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .diamond-chip { font-size: 13px; font-weight: 700; color: #7fd3ff; background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: 'Inter', sans-serif; }
+  .tabs.main-tabs .tab-btn { padding: 9px 2px; font-size: 12px; }
+  .boost-line { text-align: center; margin: -8px 0 0; font-size: 12px; color: var(--accent-yellow); min-height: 16px; }
+  .job { width: 100%; background: var(--bg-alt); border: 1px solid var(--accent-orange-dim); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+  .job-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+  .job-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .bar { height: 6px; background: var(--panel-border); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent-orange); width: 0; transition: width .1s; }
+  .section-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase; margin: 14px 0 2px; }
+  .section-title:first-child { margin-top: 0; }
+  .link-btn { background: none; border: none; color: var(--accent-orange); font-size: 12px; font-weight: 600; cursor: pointer; padding: 8px 4px; font-family: 'Inter', sans-serif; }
+  .shop-row.locked .shop-name { color: var(--text-secondary); }
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .pack-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pack { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .pack.wide { grid-column: 1 / -1; border-color: var(--accent-yellow); }
+  .pack b { font-size: 16px; }
+  .pack .tag { font-size: 11px; color: #1a1c1e; background: var(--accent-yellow); border-radius: 4px; padding: 1px 6px; font-weight: 700; }
+  .pack .prestige-btn { width: 100%; }
+  .note { font-size: 11px; color: var(--text-secondary); line-height: 1.45; margin: 4px 0 0; }
+  .talent-lvl { font-size: 11px; color: var(--accent-yellow); font-weight: 600; }
+  .save-box { width: 100%; min-height: 70px; background: var(--bg-alt); color: var(--text-primary); border: 1px solid var(--panel-border); border-radius: 8px; padding: 8px; font-size: 11px; font-family: monospace; }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+  .row-actions .reset-all-btn { margin: 0; }
+  .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 120; padding: 16px; }
+  .modal { background: var(--panel); border: 1px solid var(--accent-yellow); border-radius: 12px; padding: 16px; max-width: 380px; width: 100%; font-size: 14px; line-height: 1.45; }
+  .modal h3 { margin: 0 0 8px; font-size: 16px; }
+  .modal .prestige-confirm-actions { margin-top: 14px; }
+  .modal .prestige-confirm-actions button { flex: 1; padding: 10px; border-radius: 6px; border: none; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
+  .btn-yes { background: var(--accent-orange); color: #1a1c1e; }
+  .btn-no { background: var(--panel-border); color: var(--text-primary); }
+</style>
+</head>
+<body>
+  <div class="app">
+    <button type="button" id="goldenWrench" class="golden-wrench" hidden aria-label="Goldener Schraubenschlüssel">🔧</button>
+    <button type="button" id="rustParasite" class="rust-parasite" hidden aria-label="Rost-Parasit">🦀</button>
+    <div class="news-ticker"><span class="news-ticker-track" id="newsTickerTrack"></span></div>
+    <header class="header">
+      <h1 class="title">WERKSTATT<span>IDLE</span></h1>
+      <div class="top-right">
+        <div class="money-display">
+          <span class="money-label">Kontostand</span>
+          <span class="money-value" id="moneyValue">0 €</span>
+        </div>
+        <button type="button" class="diamond-chip" id="diamondChip">💎 0</button>
+      </div>
+    </header>
+
+    <div class="hazard-stripe" aria-hidden="true"></div>
+
+    <main>
+      <section class="click-zone" id="clickZone" role="button" tabindex="0" aria-label="Autos reparieren und Geld verdienen">
+        <div class="job" id="job" hidden>
+          <div class="job-title"><span id="jobTitle"></span><span id="jobTime"></span></div>
+          <div class="job-sub" id="jobSub"></div>
+          <div class="bar"><i id="jobBar"></i></div>
+        </div>
+        <div class="cars-row" id="carsRow">
+          <svg id="carSvg" class="car-svg" viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="130" cy="132" rx="101" ry="7" fill="#000000" opacity="0.28"/>
+            <rect x="95" y="37" width="28" height="6" rx="2" fill="#101113"/>
+            <path id="carBody" d="M25,120 L25,106 Q28,90 45,84 Q60,80 63,74 L71,54 Q76,45 92,44 L132,44 Q146,45 153,53 L170,67 L188,69 Q206,70 217,79 Q231,88 231,105 L230,118 Q229,127 219,128 L45,128 Q30,127 25,120 Z" fill="#1c1e21"/>
+            <path d="M70,70 L80,54 L128,50 L152,60 L160,70 L100,71 Z" fill="#0d0e0f"/>
+            <rect x="190" y="76" width="28" height="9" rx="2" fill="#0d0e0f"/>
+            <circle cx="195" cy="80.5" r="1.3" fill="#33363a"/>
+            <circle cx="201" cy="80.5" r="1.3" fill="#33363a"/>
+            <circle cx="207" cy="80.5" r="1.3" fill="#33363a"/>
+            <circle cx="213" cy="80.5" r="1.3" fill="#33363a"/>
+            <path d="M188,72 L212,72 L208,79 L184,79 Z" fill="#c0392b"/>
+            <line x1="150" y1="70" x2="150" y2="126" stroke="#c0392b" stroke-width="2"/>
+            <circle cx="203" cy="72" r="6" fill="#e8e6e0"/>
+            <circle cx="217" cy="75" r="5" fill="#e8e6e0"/>
+            <circle cx="212" cy="108" r="4" fill="#e8a13c"/>
+            <path d="M219,128 L233,125 L231,132 L216,133 Z" fill="#101113"/>
+            <circle cx="28" cy="126" r="3" fill="#9a9d9f"/>
+            <text x="207" y="97" font-size="7" font-weight="700" fill="#c0392b" text-anchor="middle" font-family="Arial, sans-serif">GTI</text>
+            <circle cx="48" cy="113" r="19" fill="#0a0b0c"/>
+            <circle cx="48" cy="113" r="11" fill="#aeb2b6"/>
+            <line x1="48" y1="102" x2="48" y2="124" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="37" y1="113" x2="59" y2="113" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="40" y1="105" x2="56" y2="121" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="40" y1="121" x2="56" y2="105" stroke="#6b6e71" stroke-width="1.5"/>
+            <circle cx="48" cy="113" r="4" fill="#c0392b"/>
+            <circle cx="208" cy="108" r="23" fill="#0a0b0c"/>
+            <circle cx="208" cy="108" r="14" fill="#aeb2b6"/>
+            <line x1="208" y1="94" x2="208" y2="122" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="194" y1="108" x2="222" y2="108" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="198" y1="98" x2="218" y2="118" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="198" y1="118" x2="218" y2="98" stroke="#6b6e71" stroke-width="1.5"/>
+            <circle cx="208" cy="108" r="5" fill="#c0392b"/>
+            <g transform="translate(120,90)">
+              <circle r="15" fill="#151719" opacity="0.85"/>
+              <text x="0" y="6" font-size="17" text-anchor="middle">🔧</text>
+            </g>
+          </svg>
+        </div>
+        <p class="click-hint" id="clickHint">Tippen zum Reparieren</p>
+        <p class="click-value">+<span id="clickValueDisplay">1</span> € pro Klick</p>
+      </section>
+
+      <p class="income-line">Einkommen: <b id="incomeValue">0 €</b> / Sek.</p>
+      <p class="boost-line" id="boostLine"></p>
+
+      <div class="tabs main-tabs">
+        <button class="tab-btn active" data-tab="shop" type="button">Werkstatt</button>
+        <button class="tab-btn" data-tab="meister" type="button">Meister</button>
+        <button class="tab-btn" data-tab="premium" type="button">Shop</button>
+        <button class="tab-btn" data-tab="achievements" type="button">Erfolge</button>
+        <button class="tab-btn" data-tab="stats" type="button">Statistik</button>
+      </div>
+
+      <section id="tab-shop">
+        <div class="tabs" id="qtySelector" style="margin-bottom:6px;">
+          <button type="button" class="tab-btn active" data-qty="1">1x</button>
+          <button type="button" class="tab-btn" data-qty="10">10x</button>
+          <button type="button" class="tab-btn" data-qty="25">25x</button>
+          <button type="button" class="tab-btn" data-qty="100">100x</button>
+          <button type="button" class="tab-btn" data-qty="max">Max</button>
+        </div>
+        <p class="section-title" id="upgTitle">Tuning-Upgrades</p>
+        <div class="shop-list" id="upgList"></div>
+        <button type="button" class="link-btn" id="upgMore" hidden></button>
+        <p class="section-title">Ausbauten</p>
+        <div class="shop-list" id="genList"></div>
+        <p class="section-title">Werkzeuge</p>
+        <div class="shop-list" id="toolList"></div>
+      </section>
+
+      <section id="tab-meister" hidden>
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label">🏅 <span id="mbCount">0</span> Meisterbriefe (+<span id="mbBonus">0</span> % Einkommen)</span>
+            <span class="prestige-hint" id="prestigeHint"></span>
+          </div>
+          <button class="prestige-btn" id="prestigeBtn" type="button" disabled>Verkaufen</button>
+        </section>
+        <p class="note">Beim Verkauf startest du neu: Geld, Ausbauten, Werkzeuge und Tuning-Upgrades dieser Runde sind weg. Meisterbriefe, Talente, Erfolge und Diamanten bleiben für immer. Jeder Meisterbrief erhöht dein Einkommen dauerhaft.</p>
+        <p class="section-title">Meister-Talente · <span id="mbFree">0</span> 🏅 frei</p>
+        <p class="note" style="margin-top:0">Talente kosten Meisterbriefe, der Einkommensbonus der Briefe bleibt aber erhalten.</p>
+        <div class="shop-list" id="talentList"></div>
+      </section>
+
+      <section id="tab-premium" hidden>
+        <p class="section-title">Mit Diamanten kaufen · <span id="shopDiamonds">0</span> 💎</p>
+        <div class="shop-list" id="diamondList"></div>
+        <p class="note">Diamanten gibt es auch kostenlos: täglicher Bonus (bis 30 💎 am 7. Tag in Folge), +3 💎 je Erfolg und ab und zu bei Aufträgen.</p>
+        <p class="section-title">Diamanten kaufen</p>
+        <div class="pack-grid" id="packGrid"></div>
+        <p class="note" id="billingNote"></p>
+        <div class="row-actions"><button type="button" class="reset-all-btn" id="restoreBtn">Käufe wiederherstellen</button></div>
+      </section>
+
+      <section id="tab-achievements" hidden>
+        <p class="achievements-count" id="achievementsCount">0 / 0</p>
+        <p class="note" style="margin-top:0">Jeder Erfolg: +3 % Einkommen für immer und +3 💎.</p>
+        <div class="achievements-list" id="achievementsList"></div>
+      </section>
+
+      <section id="tab-stats" hidden>
+        <p class="skins-heading">🎨 Lackfarben (Belohnung für Erfolge)</p>
+        <div class="skins-list" id="skinsList"></div>
+        <div class="stats-list" id="statsList"></div>
+        <p class="section-title">Spielstand</p>
+        <p class="note">Hier kannst du deinen Spielstand sichern oder auf ein anderes Gerät bzw. in die App übertragen.</p>
+        <div class="row-actions">
+          <button type="button" class="reset-all-btn" id="exportBtn">Exportieren</button>
+          <button type="button" class="reset-all-btn" id="importBtn">Importieren</button>
+          <button type="button" class="reset-all-btn" id="resetAllBtn">🗑️ Alles zurücksetzen</button>
+        </div>
+        <textarea class="save-box" id="saveBox" hidden placeholder="Spielstand-Code hier einfügen"></textarea>
+      </section>
+    </main>
+
+    <footer class="footer" id="totalEarned">Gesamt verdient: 0 €</footer>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <div class="modal-back" id="modal" hidden>
+    <div class="modal">
+      <h3 id="modalTitle"></h3>
+      <div id="modalText"></div>
+      <div class="prestige-confirm-actions">
+        <button type="button" class="btn-yes" id="modalYes">OK</button>
+        <button type="button" class="btn-no" id="modalNo">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Werkstatt-Idle – Spielmechanik ohne Oberfläche.
+   Alles hier ist reine Rechnung auf dem Spielstand `s` mit einer Zeit `now` (ms),
+   damit dieselben Formeln im Spiel und in der Balancing-Simulation (tools/sim.js) laufen. */
+var WI = (function () {
+  'use strict';
+
+  // ---------- Ausbauten (Generatoren) ----------
+  var GEN_LIST = [
+    ['azubi', 'Azubi', '🧑‍🔧'], ['mechaniker', 'Mechaniker', '👨‍🔧'], ['meister', 'Meister-Mechaniker', '🏅'],
+    ['huebuehne', 'Zweite Hebebühne', '🚗'], ['lack', 'Lackierkabine', '🎨'], ['filiale', 'Autohaus-Filiale', '🏢'],
+    ['kette', 'Werkstattkette', '🌍'], ['tuning', 'Tuning-Studio', '🏎️'], ['konzern', 'Werkstatt-Konzern', '🏭'],
+    ['imperium', 'Werkstatt-Imperium', '👑'], ['portal', 'Ersatzteil-Portal', '🌀'], ['zeitmaschine', 'Zeitmaschine', '⏰'],
+    ['antimaterie', 'Antimaterie-Turbolader', '⚛️'], ['prisma', 'Lack-Prisma', '🔮'], ['glueck', 'Glücks-Generator', '🍀'],
+    ['fraktal', 'Fraktal-Motor', '🌪️'], ['bordcomputer', 'Bordcomputer-Konsole', '💾'], ['multiversum', 'Werkstatt-Multiversum', '🌌'],
+    ['kigehirn', 'KI-Gehirn-Werkstatt', '🧠'], ['duselbst', 'Du selbst', '🧍'], ['wurmloch', 'Werkstatt-Wurmloch', '🕳️'],
+    ['kosmoschluessel', 'Kosmischer Schraubenschlüssel', '🔧'], ['galaktisch', 'Galaktische Lackiererei', '🌠'],
+    ['quanten', 'Quanten-Hebebühne', '🔬'], ['sternenstaub', 'Sternenstaub-Turbine', '✨'],
+    ['schwarzesloch', 'Schwarzes-Loch-Presswerk', '⚫'], ['fliessband', 'Multiversum-Fließband', '🏗️'],
+    ['ewigkeit', 'Ewigkeits-Ölwechsel', '⏳'], ['allmacht', 'Allmacht-Werkstatt', '👁️'], ['singularitaet', 'Werkstatt-Singularität', '🌟']
+  ];
+  var BAL = {
+    genCost0: 15, genCostRatio: 12.4, genProd0: 0.1, genProdRatio: 5,   // per Simulation abgestimmt: letzte Stufe nach ca. 1 Jahr
+    costScale: 1.15,
+    milestones: [10, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
+    upgAt: [1, 5, 25, 50, 100, 150, 200, 250, 300, 400, 500],
+    upgCost: [10, 50, 500, 5e4, 5e6, 5e8, 5e10, 5e13, 5e16, 5e20, 5e24],
+    mbDivisor: 1e9,            // Meisterbriefe insgesamt = Kubikwurzel(Gesamtverdienst / mbDivisor)
+    achBonus: 0.03,            // +3 % je Erfolg
+    offlineBaseH: 8
+  };
+  if (typeof WI_BAL_OVERRIDE !== 'undefined') Object.keys(WI_BAL_OVERRIDE).forEach(function (k) { BAL[k] = WI_BAL_OVERRIDE[k]; });
+  var GENERATORS = GEN_LIST.map(function (g, i) {
+    return { id: g[0], name: g[1], icon: g[2], i: i,
+      baseCost: BAL.genCost0 * Math.pow(BAL.genCostRatio, i),
+      production: BAL.genProd0 * Math.pow(BAL.genProdRatio, i) };
+  });
+
+  // ---------- Werkzeuge (mehr Geld pro Klick) ----------
+  var TOOLS = [
+    { id: 'tools1', name: 'Schraubenzieher-Set', baseCost: 20, clickBonus: 1, icon: '🪛' },
+    { id: 'tools2', name: 'Schlagschrauber', baseCost: 250, clickBonus: 5, icon: '🔩' },
+    { id: 'tools3', name: 'Hydraulikheber', baseCost: 4000, clickBonus: 40, icon: '⚙️' },
+    { id: 'tools4', name: 'Profi-Werkzeugwagen', baseCost: 8e4, clickBonus: 400, icon: '🧰' },
+    { id: 'tools5', name: 'Diagnosecomputer', baseCost: 2e6, clickBonus: 5000, icon: '💻' },
+    { id: 'tools6', name: 'Robotarm', baseCost: 6e7, clickBonus: 8e4, icon: '🤖' },
+    { id: 'tools7', name: 'KI-Werkstattassistent', baseCost: 2e9, clickBonus: 1.5e6, icon: '🧠' }
+  ];
+  var CLICK_PCT_PER_TOOL = 0.002;  // jede Werkzeugart (mind. 1x) bringt +0,2 % der Sekunden-Produktion pro Klick
+
+  // ---------- Tuning-Upgrades (je Ausbau, je x2) ----------
+  var UPG_NAMES = ['Grundausstattung', 'Profi-Werkzeug', 'Schulung', 'Spezialwerkzeug', 'Hightech-Ausrüstung',
+    'Werksabstimmung', 'Rennsport-Paket', 'Legendäre Technik', 'Mythische Technik', 'Kosmisches Upgrade', 'Ultimatives Upgrade'];
+  var UPGRADES = [];
+  GENERATORS.forEach(function (g) {
+    BAL.upgAt.forEach(function (at, k) {
+      UPGRADES.push({ id: 'u_' + g.id + '_' + k, gen: g.i, k: k, at: at, cost: g.baseCost * BAL.upgCost[k],
+        name: g.name + ': ' + UPG_NAMES[k], icon: g.icon });
+    });
+  });
+  var UPG_BY_ID = {}; UPGRADES.forEach(function (u) { UPG_BY_ID[u.id] = u; });
+
+  // ---------- Meister-Talente (kosten Meisterbriefe, der Bonus der Briefe bleibt) ----------
+  var TALENTS = [
+    { id: 'schnellstart', icon: '🚀', name: 'Schnellstart', desc: 'Jede Runde startet mit 10 Azubis und 10 Mechanikern.', cost: [3] },
+    { id: 'nachtschicht', icon: '🌙', name: 'Nachtschicht', desc: '+4 Std. Offline-Ertrag je Stufe.', cost: [5, 30, 200, 1500] },
+    { id: 'verhandlung', icon: '🤝', name: 'Verhandlungsgeschick', desc: 'Ausbauten je Stufe 3 % billiger.', cost: [10, 60, 400, 3000, 25000] },
+    { id: 'stammkunden', icon: '📋', name: 'Stammkunden', desc: 'Aufträge kommen öfter und zahlen je Stufe +100 %.', cost: [8, 80, 800] },
+    { id: 'glueck', icon: '🍀', name: 'Glückspilz', desc: 'Goldener Schlüssel je Stufe 25 % öfter.', cost: [15, 150, 1500] },
+    { id: 'rostschutz', icon: '🛡️', name: 'Rostschutz', desc: 'Rost-Parasiten je Stufe 30 % seltener.', cost: [12, 300] },
+    { id: 'haende', icon: '✋', name: 'Goldene Hände', desc: 'Klicks bringen je Stufe +1 % der Sekunden-Produktion.', cost: [20, 200, 2000, 2e4, 2e5] },
+    { id: 'autoklick', icon: '🛠️', name: 'Druckluft-Schrauber', desc: 'Je Stufe 1 automatischer Klick pro Sekunde, solange das Spiel offen ist.', cost: [40, 400, 4000, 4e4, 4e5] },
+    { id: 'erbe', icon: '📜', name: 'Werkstatt-Erbe', desc: 'Tuning-Upgrades bleiben beim Verkauf erhalten.', cost: [5e4] },
+    { id: 'meisterschule', icon: '🎓', name: 'Meisterschule', desc: 'Jeder Meisterbrief gibt +2 % statt +1 %.', cost: [2e5] },
+    { id: 'akademie', icon: '🏛️', name: 'Meister-Akademie', desc: 'Jeder Meisterbrief gibt +3 % statt +2 %.', cost: [5e7] }
+  ];
+  var TALENT_BY_ID = {}; TALENTS.forEach(function (t) { TALENT_BY_ID[t.id] = t; });
+
+  // ---------- Diamanten-Shop ----------
+  var DIAMOND_ITEMS = [
+    { id: 'turbo', icon: '⚡', name: 'Turbo x2 für 4 Std.', desc: 'Alle Einnahmen doppelt. Verlängert einen laufenden Turbo.', price: 30 },
+    { id: 'instant4', icon: '🕐', name: '4 Std. Ertrag sofort', desc: '', price: 40 },
+    { id: 'instant24', icon: '⏩', name: '24 Std. Ertrag sofort', desc: '', price: 150 },
+    { id: 'wrench', icon: '🔧', name: 'Goldener Schlüssel jetzt', desc: 'Ruft sofort einen goldenen Schlüssel.', price: 15 },
+    { id: 'perm', icon: '💪', name: 'Dauer-Bonus +25 %', desc: 'Für immer, auch nach dem Verkauf. Stapelbar.', price: 250 },
+    { id: 'offline', icon: '🌙', name: 'Offline-Limit +4 Std.', desc: 'Für immer. Höchstens 4x.', price: 200 }
+  ];
+  // Echtgeld-Pakete: IDs müssen später in der Google Play Console genau so angelegt werden.
+  var PACKS = [
+    { id: 'diamonds_100', diamonds: 100, price: '0,99 €', name: '100 💎' },
+    { id: 'diamonds_550', diamonds: 550, price: '4,99 €', name: '550 💎', tag: '+10 %' },
+    { id: 'diamonds_1200', diamonds: 1200, price: '9,99 €', name: '1.200 💎', tag: '+20 %' },
+    { id: 'diamonds_2500', diamonds: 2500, price: '19,99 €', name: '2.500 💎', tag: '+25 %' },
+    { id: 'starter_pack', diamonds: 400, price: '2,99 €', name: 'Starterpaket', once: true,
+      desc: '400 💎 und dauerhaft +50 % Einkommen. Nur einmal kaufbar.' }
+  ];
+  var DAILY = [5, 5, 10, 10, 15, 15, 30];       // Tagesbonus nach Tag der Serie (danach wieder von vorn)
+  var ACH_DIAMONDS = 3;
+
+  // ---------- Spielstand ----------
+  function fresh(now) {
+    var s = { v: 3, money: 0, totalEarned: 0, runEarned: 0, owned: {}, upgrades: {}, ach: {},
+      mbEarned: 0, mbSpent: 0, prestigeCount: 0, talents: {}, diamonds: 0, permCount: 0, offlineCount: 0,
+      starter: false, starterOffered: false, turboUntil: 0, frenzyUntil: 0, rustAttachedAt: 0, skin: 'default', totalClicks: 0,
+      jobsDone: 0, wrenchClicks: 0, rustClicks: 0, upgradesBought: 0, diamondsBought: 0, purchases: {},
+      lastSeen: now, startedAt: now, lastLoginDay: '', loginStreak: 0, daysPlayed: 0, bestProd: 0 };
+    GENERATORS.forEach(function (g) { s.owned[g.id] = 0; });
+    TOOLS.forEach(function (t) { s.owned[t.id] = 0; });
+    return s;
+  }
+  function repair(s, now) {             // fehlende Felder nach Updates ergänzen
+    var f = fresh(now);
+    Object.keys(f).forEach(function (k) { if (typeof s[k] !== typeof f[k]) s[k] = f[k]; });
+    Object.keys(f.owned).forEach(function (k) { if (typeof s.owned[k] !== 'number') s.owned[k] = 0; });
+    return s;
+  }
+  function lvl(s, id) { return s.talents[id] || 0; }
+
+  // ---------- Kosten ----------
+  function costMult(s) { return 1 - 0.03 * lvl(s, 'verhandlung'); }
+  function genUnitCost(s, g, owned) { return g.baseCost * Math.pow(BAL.costScale, owned) * costMult(s); }
+  function genCostQty(s, g, qty) {      // geometrische Reihe
+    var o = s.owned[g.id] || 0, r = BAL.costScale;
+    return genUnitCost(s, g, o) * (Math.pow(r, qty) - 1) / (r - 1);
+  }
+  function genMaxQty(s, g) {
+    var c = genUnitCost(s, g, s.owned[g.id] || 0), r = BAL.costScale;
+    return Math.max(0, Math.floor(Math.log(1 + s.money * (r - 1) / c) / Math.log(r)));
+  }
+  function toolCostQty(s, t, qty) {
+    var o = s.owned[t.id] || 0, r = BAL.costScale;
+    return t.baseCost * Math.pow(r, o) * (Math.pow(r, qty) - 1) / (r - 1);
+  }
+  function toolMaxQty(s, t) {
+    var c = t.baseCost * Math.pow(BAL.costScale, s.owned[t.id] || 0), r = BAL.costScale;
+    return Math.max(0, Math.floor(Math.log(1 + s.money * (r - 1) / c) / Math.log(r)));
+  }
+
+  // ---------- Produktion ----------
+  function milestoneCount(owned) { var n = 0; for (var i = 0; i < BAL.milestones.length; i++) if (owned >= BAL.milestones[i]) n++; return n; }
+  function nextMilestone(owned) { for (var i = 0; i < BAL.milestones.length; i++) if (owned < BAL.milestones[i]) return BAL.milestones[i]; return null; }
+  function upgCount(s, gi) { var n = 0, id = GENERATORS[gi].id; for (var k = 0; k < BAL.upgAt.length; k++) if (s.upgrades['u_' + id + '_' + k]) n++; return n; }
+  function genMult(s, gi) { var o = s.owned[GENERATORS[gi].id] || 0; return Math.pow(2, milestoneCount(o) + upgCount(s, gi)); }
+  function achCount(s) { return Object.keys(s.ach).length; }
+  function mbPct(s) { return lvl(s, 'akademie') ? 0.03 : lvl(s, 'meisterschule') ? 0.02 : 0.01; }
+  function permanentMult(s) {           // alles, was dauerhaft gilt (ohne zeitliche Boosts)
+    return (1 + BAL.achBonus * achCount(s)) * (1 + mbPct(s) * s.mbEarned) * (1 + 0.25 * s.permCount) * (s.starter ? 1.5 : 1);
+  }
+  function boostMult(s, now) { return (now < s.turboUntil ? 2 : 1) * (now < s.frenzyUntil ? 7 : 1); }
+  function baseProd(s) {
+    var sum = 0;
+    for (var i = 0; i < GENERATORS.length; i++) { var g = GENERATORS[i], o = s.owned[g.id] || 0; if (o) sum += g.production * o * genMult(s, i); }
+    return sum * permanentMult(s);
+  }
+  function prod(s, now) { var p = baseProd(s) * boostMult(s, now); return s.rustAttachedAt ? p * 0.85 : p; }
+  function genEach(s, gi) { return GENERATORS[gi].production * genMult(s, gi) * permanentMult(s); }
+  function toolTypes(s) { var n = 0; TOOLS.forEach(function (t) { if (s.owned[t.id]) n++; }); return n; }
+  function click(s, now) {
+    var flat = 1; TOOLS.forEach(function (t) { flat += t.clickBonus * (s.owned[t.id] || 0); });
+    var pct = CLICK_PCT_PER_TOOL * toolTypes(s) + 0.01 * lvl(s, 'haende');
+    return (flat * permanentMult(s) + baseProd(s) * pct) * boostMult(s, now);
+  }
+
+  function earn(s, x) { s.money += x; s.totalEarned += x; s.runEarned += x; }
+
+  // ---------- Kaufen ----------
+  function buyGen(s, gi, qty) {
+    var g = GENERATORS[gi]; if (qty <= 0) return false;
+    var c = genCostQty(s, g, qty); if (s.money < c) return false;
+    s.money -= c; s.owned[g.id] += qty; return true;
+  }
+  function buyTool(s, t, qty) {
+    if (qty <= 0) return false; var c = toolCostQty(s, t, qty); if (s.money < c) return false;
+    s.money -= c; s.owned[t.id] += qty; return true;
+  }
+  function upgradesAvailable(s) {
+    return UPGRADES.filter(function (u) { return !s.upgrades[u.id] && (s.owned[GENERATORS[u.gen].id] || 0) >= u.at; })
+      .sort(function (a, b) { return a.cost - b.cost; });
+  }
+  function buyUpgrade(s, u) {
+    if (s.upgrades[u.id] || s.money < u.cost || (s.owned[GENERATORS[u.gen].id] || 0) < u.at) return false;
+    s.money -= u.cost; s.upgrades[u.id] = true; s.upgradesBought++; return true;
+  }
+
+  // ---------- Meisterbriefe ----------
+  function mbFor(total) { return Math.floor(Math.cbrt(total / BAL.mbDivisor)); }
+  function prestigeGain(s) { return Math.max(0, mbFor(s.totalEarned) - s.mbEarned); }
+  function moneyForNextMb(s) { var n = Math.max(mbFor(s.totalEarned), s.mbEarned) + 1; return Math.max(0, Math.pow(n, 3) * BAL.mbDivisor - s.totalEarned); }
+  function prestige(s) {
+    var gain = prestigeGain(s); if (gain < 1) return 0;
+    s.mbEarned += gain; s.prestigeCount++; s.money = 0; s.runEarned = 0;
+    GENERATORS.forEach(function (g) { s.owned[g.id] = 0; });
+    TOOLS.forEach(function (t) { s.owned[t.id] = 0; });
+    if (!lvl(s, 'erbe')) s.upgrades = {};
+    if (lvl(s, 'schnellstart')) { s.owned.azubi = 10; s.owned.mechaniker = 10; }
+    return gain;
+  }
+  function mbFree(s) { return s.mbEarned - s.mbSpent; }
+  function talentCost(s, t) { var l = lvl(s, t.id); return l < t.cost.length ? t.cost[l] : null; }
+  function buyTalent(s, t) {
+    var c = talentCost(s, t); if (c === null || mbFree(s) < c) return false;
+    s.mbSpent += c; s.talents[t.id] = lvl(s, t.id) + 1;
+    if (t.id === 'schnellstart') { s.owned.azubi = Math.max(s.owned.azubi, 10); s.owned.mechaniker = Math.max(s.owned.mechaniker, 10); }
+    return true;
+  }
+
+  // ---------- Zeit, Ereignisse ----------
+  function offlineCapSec(s) { return (BAL.offlineBaseH + 4 * lvl(s, 'nachtschicht') + 4 * s.offlineCount) * 3600; }
+  function wrenchDelay(s) { return (30 + Math.random() * 60) * 1000 / (1 + 0.25 * lvl(s, 'glueck')); }
+  function rustDelay(s) { return (120 + Math.random() * 120) * 1000 / Math.pow(0.7, lvl(s, 'rostschutz')); }
+  function jobDelay(s) { return (90 + Math.random() * 120) * 1000 / (1 + 0.3 * lvl(s, 'stammkunden')); }
+  function jobReward(s, secs) { return Math.max(50, baseProd(s) * secs * (1 + lvl(s, 'stammkunden'))); }
+  function diamondPrice(s, item) {
+    if (item.id === 'perm') return Math.round(item.price * Math.pow(1.6, s.permCount));
+    if (item.id === 'offline') return s.offlineCount >= 4 ? null : Math.round(item.price * Math.pow(2, s.offlineCount));
+    return item.price;
+  }
+
+  // ---------- Erfolge ----------
+  var ACH = [];
+  function a(id, name, desc, check) { ACH.push({ id: id, name: name, desc: desc, check: check }); }
+  var EARN = [[10, 'Erste Reparatur'], [1e3, 'Kleines Geschäft'], [1e5, 'Laufender Betrieb'], [1e6, 'Werkstatt-Millionär'],
+    [1e8, 'Autoimperium'], [1e9, 'Werkstatt-Dynastie'], [1e11, 'Autoimperium XXL'], [1e12, 'Legende der Branche'],
+    [1e15, 'Wirtschaftswunder'], [1e18, 'Jenseits der Vorstellung'], [1e21, 'Galaktischer Konzern'], [1e24, 'Quadrillionär'],
+    [1e27, 'Kosmisches Kapital'], [1e30, 'Unendliche Werkstatt'], [1e33, 'Zahlen ohne Namen'], [1e36, 'Werkstatt-Gott']];
+  EARN.forEach(function (e) { a('earn_' + e[0], e[1], fmtShort(e[0]) + ' € insgesamt verdient', function (s) { return s.totalEarned >= e[0]; }); });
+  [[1, 'Erster Handgriff'], [100, 'Fleißige Hände'], [1000, 'Schwielen garantiert'], [10000, 'Dauerschrauber'],
+    [100000, 'Klick-Maschine'], [1000000, 'Karpaltunnel-Champion']].forEach(function (c) {
+    a('click_' + c[0], c[1], fmtShort(c[0]) + ' Klicks', function (s) { return s.totalClicks >= c[0]; });
+  });
+  [0, 4, 9, 14, 19, 24, 29].forEach(function (gi) {
+    var g = GENERATORS[gi];
+    a('gen_' + g.id, g.name + ' eröffnet', 'Erstes Mal ' + g.name + ' gekauft', function (s) { return (s.owned[g.id] || 0) > 0; });
+  });
+  a('hire_all', 'Volles Haus', 'Jeden Ausbau mindestens einmal besitzen', function (s) { return GENERATORS.every(function (g) { return s.owned[g.id] > 0; }); });
+  [[10, 'Zehnerpack'], [50, 'Halbes Hundert'], [100, 'Hundertschaft'], [200, 'Zweihundert'], [300, 'Dreihundert'], [500, 'Fünfhundert']].forEach(function (c) {
+    a('own_' + c[0], c[1], c[0] + 'x vom gleichen Ausbau besitzen', function (s) { return GENERATORS.some(function (g) { return s.owned[g.id] >= c[0]; }); });
+  });
+  [[1, 'Erstes Tuning'], [25, 'Tuning-Fan'], [100, 'Tuning-Profi'], [200, 'Tuning-Legende'], [330, 'Alles getunt']].forEach(function (c) {
+    a('upg_' + c[0], c[1], c[0] + ' Tuning-Upgrades gekauft', function (s) { return s.upgradesBought >= c[0]; });
+  });
+  [[1, 'Neuanfang'], [5, 'Seriengründer'], [10, 'Wiederholungstäter'], [20, 'Verkaufsprofi'], [30, 'Halbes Meisterstück'], [40, 'Werkstatt-Großmeister']].forEach(function (c) {
+    a('prestige_' + c[0], c[1], c[0] + 'x Werkstatt verkauft', function (s) { return s.prestigeCount >= c[0]; });
+  });
+  [[10, 'Geselle'], [100, 'Meister'], [1000, 'Obermeister'], [1e4, 'Innungsmeister'], [1e5, 'Großmeister'], [1e6, 'Meister aller Klassen']].forEach(function (c) {
+    a('mb_' + c[0], c[1], fmtShort(c[0]) + ' Meisterbriefe gesammelt', function (s) { return s.mbEarned >= c[0]; });
+  });
+  [[1, 'Erster Kunde'], [10, 'Zufriedene Kunden'], [100, 'Stammwerkstatt'], [500, 'Ausgebucht'], [2000, 'Warteliste']].forEach(function (c) {
+    a('job_' + c[0], c[1], c[0] + ' Aufträge erledigt', function (s) { return s.jobsDone >= c[0]; });
+  });
+  [[1, 'Glücksgriff'], [25, 'Goldsucher'], [250, 'Goldene Zeiten'], [1000, 'Midas']].forEach(function (c) {
+    a('wrench_' + c[0], c[1], c[0] + ' goldene Schlüssel gefangen', function (s) { return s.wrenchClicks >= c[0]; });
+  });
+  [[1, 'Rostbekämpfer'], [50, 'Rostschutz-Profi'], [300, 'Rostfrei']].forEach(function (c) {
+    a('rust_' + c[0], c[1], c[0] + ' Rost-Parasiten entfernt', function (s) { return s.rustClicks >= c[0]; });
+  });
+  [[7, 'Eine Woche dabei'], [30, 'Ein Monat dabei'], [100, '100 Tage Werkstatt'], [200, '200 Tage Werkstatt'], [365, 'Ein Jahr Werkstatt']].forEach(function (c) {
+    a('days_' + c[0], c[1], 'An ' + c[0] + ' Tagen gespielt', function (s) { return s.daysPlayed >= c[0]; });
+  });
+  a('talent_all', 'Alle Talente', 'Jedes Meister-Talent auf höchster Stufe', function (s) { return TALENTS.every(function (t) { return lvl(s, t.id) >= t.cost.length; }); });
+
+  function checkAch(s) {
+    var neu = [];
+    for (var i = 0; i < ACH.length; i++) { var x = ACH[i]; if (!s.ach[x.id] && x.check(s)) { s.ach[x.id] = true; s.diamonds += ACH_DIAMONDS; neu.push(x); } }
+    return neu;
+  }
+
+  function fmtShort(v) {
+    var u = [[1e36, 'Sextill.'], [1e33, 'Quintd.'], [1e30, 'Quintill.'], [1e27, 'Quadrd.'], [1e24, 'Quadrill.'], [1e21, 'Trd.'], [1e18, 'Trill.'], [1e15, 'Brd.'], [1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.']];
+    for (var i = 0; i < u.length; i++) if (v >= u[i][0]) return (v / u[i][0]) + ' ' + u[i][1];
+    return v.toLocaleString('de-DE');
+  }
+
+  return { BAL: BAL, GENERATORS: GENERATORS, TOOLS: TOOLS, UPGRADES: UPGRADES, UPG_BY_ID: UPG_BY_ID, TALENTS: TALENTS, TALENT_BY_ID: TALENT_BY_ID,
+    DIAMOND_ITEMS: DIAMOND_ITEMS, PACKS: PACKS, DAILY: DAILY, ACH: ACH,
+    fresh: fresh, repair: repair, lvl: lvl, genUnitCost: genUnitCost, genCostQty: genCostQty, genMaxQty: genMaxQty, toolCostQty: toolCostQty, toolMaxQty: toolMaxQty,
+    milestoneCount: milestoneCount, nextMilestone: nextMilestone, genMult: genMult, genEach: genEach, permanentMult: permanentMult, boostMult: boostMult,
+    baseProd: baseProd, prod: prod, click: click, earn: earn, buyGen: buyGen, buyTool: buyTool, upgradesAvailable: upgradesAvailable, buyUpgrade: buyUpgrade,
+    mbFor: mbFor, prestigeGain: prestigeGain, moneyForNextMb: moneyForNextMb, prestige: prestige, mbFree: mbFree, mbPct: mbPct,
+    talentCost: talentCost, buyTalent: buyTalent, offlineCapSec: offlineCapSec, wrenchDelay: wrenchDelay, rustDelay: rustDelay,
+    jobDelay: jobDelay, jobReward: jobReward, diamondPrice: diamondPrice, checkAch: checkAch, achCount: achCount, toolTypes: toolTypes };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var SAVE_KEY = 'werkstatt-idle-save-v3';
+  var now = Date.now;
+  var s = WI.fresh(now());
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Zahlen ----------
+  var UNITS = [[1e63, 'Dezd.'], [1e60, 'Dezill.'], [1e57, 'Nond.'], [1e54, 'Nonill.'], [1e51, 'Oktd.'], [1e48, 'Oktill.'],
+    [1e45, 'Septd.'], [1e42, 'Septill.'], [1e39, 'Sextd.'], [1e36, 'Sextill.'], [1e33, 'Quintd.'], [1e30, 'Quintill.'],
+    [1e27, 'Quadrd.'], [1e24, 'Quadrill.'], [1e21, 'Trd.'], [1e18, 'Trill.'], [1e15, 'Brd.'], [1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.'], [1e3, 'Tsd.']];
+  function fmt(v) {
+    if (!isFinite(v)) return '∞';
+    if (v < 1000) return (Math.round(v * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: v < 10 ? 2 : v < 100 ? 1 : 0 });
+    if (v >= 1e66) return v.toExponential(2).replace('.', ',');
+    for (var i = 0; i < UNITS.length; i++) if (v >= UNITS[i][0])
+      return (v / UNITS[i][0]).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' ' + UNITS[i][1];
+    return Math.floor(v).toLocaleString('de-DE');
+  }
+  function money(v) { return fmt(v) + ' €'; }
+  function int(v) { return Math.floor(v).toLocaleString('de-DE'); }
+  function dur(ms) {
+    var t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+    return h ? h + ' Std. ' + m + ' Min.' : m + ':' + (x < 10 ? '0' : '') + x;
+  }
+
+  // ---------- Speichern ----------
+  function save() { s.lastSeen = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* Speicher nicht verfügbar */ } }
+  function load() {
+    try { var raw = localStorage.getItem(SAVE_KEY); if (raw) s = WI.repair(JSON.parse(raw), now()); } catch (e) { s = WI.fresh(now()); }
+  }
+  function offlineEarnings() {
+    var t = now(), away = Math.max(0, t - s.lastSeen) / 1000;
+    s.lastSeen = t;
+    if (away < 30) return;
+    var cap = WI.offlineCapSec(s), secs = Math.min(away, cap);
+    var turbo = Math.max(0, Math.min(s.turboUntil, s.lastSeen + secs * 1000) - s.lastSeen) / 1000;
+    var gain = WI.baseProd(s) * (secs + turbo) * (s.rustAttachedAt ? 0.85 : 1);
+    if (gain <= 0) return;
+    WI.earn(s, gain);
+    var capped = away > cap ? ' (Limit ' + Math.round(cap / 3600) + ' Std. – mehr über Talente oder den Shop)' : '';
+    if (away < 600) { toast('Während du weg warst: +' + money(gain)); return; }
+    modal('Willkommen zurück!', 'Du warst ' + dur(away * 1000) + ' weg. Deine Werkstatt hat <b>' + money(gain) + '</b> verdient.' + capped, null, true);
+  }
+  function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dailyBonus() {
+    var today = dayKey(now()); if (s.lastLoginDay === today) return;
+    var yesterday = dayKey(now() - 86400000);
+    s.loginStreak = s.lastLoginDay === yesterday ? s.loginStreak + 1 : 1;
+    s.lastLoginDay = today; s.daysPlayed++;
+    var d = WI.DAILY[(s.loginStreak - 1) % WI.DAILY.length];
+    s.diamonds += d;
+    setTimeout(function () { toast('📅 Tagesbonus: +' + d + ' 💎 (Tag ' + s.loginStreak + ' in Folge)', 5000); }, 1200);
+  }
+
+  // ---------- Kleine Helfer ----------
+  var toastTimer = null;
+  function toast(msg, ms) { var el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, ms || 3500); }
+  var modalYes = null;
+  function modal(title, html, onYes, infoOnly, yesText) {
+    $('modalTitle').textContent = title; $('modalText').innerHTML = html;
+    $('modalNo').hidden = !!infoOnly; $('modalYes').textContent = yesText || (infoOnly ? 'OK' : 'Ja');
+    modalYes = onYes; $('modal').hidden = false;
+  }
+  $('modalYes').addEventListener('click', function () { $('modal').hidden = true; var f = modalYes; modalYes = null; if (f) f(); });
+  $('modalNo').addEventListener('click', function () { $('modal').hidden = true; modalYes = null; });
+
+  // Zeilen werden einmal gebaut und danach nur noch aktualisiert (sonst gehen Klicks beim Neuzeichnen verloren).
+  function makeRow(list, onBuy) {
+    var row = document.createElement('div'); row.className = 'shop-row';
+    row.innerHTML = '<span class="shop-icon"></span><span class="shop-info"><span class="shop-name"></span><span class="shop-desc"></span></span><button class="buy-btn" type="button"></button>';
+    row.querySelector('.buy-btn').addEventListener('click', function () { onBuy(); refresh(); save(); });
+    list.appendChild(row);
+    return { row: row, icon: row.querySelector('.shop-icon'), name: row.querySelector('.shop-name'), desc: row.querySelector('.shop-desc'), btn: row.querySelector('.buy-btn') };
+  }
+  function setRow(r, o) {
+    if (r.icon.textContent !== o.icon) r.icon.textContent = o.icon;
+    var nm = o.name + (o.owned !== undefined ? ' <small>(' + int(o.owned) + ')</small>' : '');
+    if (r.name.innerHTML !== nm) r.name.innerHTML = nm;
+    if (r.desc.textContent !== o.desc) r.desc.textContent = o.desc;
+    if (r.btn.textContent !== o.btnText) r.btn.textContent = o.btnText;
+    r.btn.disabled = !o.ok;
+    r.row.classList.toggle('affordable', !!o.ok);
+    r.row.classList.toggle('locked', !!o.locked);
+    r.row.hidden = !!o.hidden;
+  }
+
+  // ---------- Werkstatt-Tab ----------
+  var buyQty = 1, showAllUpg = false;
+  var genRows = [], toolRows = [], upgRows = [];
+  WI.GENERATORS.forEach(function (g, i) {
+    genRows.push(makeRow($('genList'), function () { var q = qtyFor(WI.genMaxQty(s, g)); if (q > 0 && WI.buyGen(s, i, q)) afterBuy(); }));
+  });
+  WI.TOOLS.forEach(function (t) {
+    toolRows.push(makeRow($('toolList'), function () { var q = qtyFor(WI.toolMaxQty(s, t)); if (q > 0 && WI.buyTool(s, t, q)) afterBuy(); }));
+  });
+  for (var k = 0; k < 40; k++) (function (k) {
+    upgRows.push(makeRow($('upgList'), function () { var u = upgShown[k]; if (u && WI.buyUpgrade(s, u)) { afterBuy(); toast('🔧 ' + u.name + ' – Produktion x2'); } }));
+  })(k);
+  var upgShown = [];
+  function qtyFor(max) { return buyQty === 'max' ? Math.max(1, max) : buyQty; }
+  function afterBuy() { bounce(); achievements(); }
+
+  function renderShop() {
+    var each, i;
+    var lastOwned = -1;
+    WI.GENERATORS.forEach(function (g, i) { if (s.owned[g.id] > 0) lastOwned = i; });
+    WI.GENERATORS.forEach(function (g, i) {
+      var r = genRows[i], o = s.owned[g.id];
+      if (i > lastOwned + 1) { setRow(r, { hidden: true, icon: '', name: '', desc: '', btnText: '', ok: false }); return; }
+      var q = qtyFor(WI.genMaxQty(s, g)), cost = WI.genCostQty(s, g, q);
+      if (i === lastOwned + 1 && o === 0 && s.money < g.baseCost * 0.25 && i > 0) {
+        setRow(r, { icon: '❔', name: '???', desc: 'Nächster Ausbau – kostet ' + money(WI.genUnitCost(s, g, 0)), btnText: money(cost), ok: false, locked: true });
+        return;
+      }
+      var mult = WI.genMult(s, i), next = WI.nextMilestone(o);
+      var desc = money(WI.genEach(s, i)) + ' / Sek. je Stück' + (o ? ' · gesamt ' + money(WI.genEach(s, i) * o) : '') + (next ? ' · x2 ab ' + next : '');
+      setRow(r, { icon: g.icon, name: g.name, owned: o, desc: desc, btnText: money(cost) + (q > 1 ? ' (x' + q + ')' : ''), ok: s.money >= cost });
+    });
+    WI.TOOLS.forEach(function (t, i) {
+      var q = qtyFor(WI.toolMaxQty(s, t)), cost = WI.toolCostQty(s, t, q);
+      var prevOk = i === 0 || s.owned[WI.TOOLS[i - 1].id] > 0;
+      setRow(toolRows[i], { hidden: !prevOk && s.owned[t.id] === 0, icon: t.icon, name: t.name, owned: s.owned[t.id],
+        desc: '+' + money(t.clickBonus * WI.permanentMult(s)) + ' pro Klick' + (s.owned[t.id] ? '' : ' · +0,2 % der Sekunden-Produktion pro Klick'),
+        btnText: money(cost) + (q > 1 ? ' (x' + q + ')' : ''), ok: s.money >= cost });
+    });
+    var avail = WI.upgradesAvailable(s);
+    upgShown = showAllUpg ? avail.slice(0, upgRows.length) : avail.slice(0, 4);
+    upgRows.forEach(function (r, k) {
+      var u = upgShown[k];
+      if (!u) { r.row.hidden = true; return; }
+      setRow(r, { icon: u.icon, name: u.name, desc: WI.GENERATORS[u.gen].name + '-Produktion x2', btnText: money(u.cost), ok: s.money >= u.cost });
+    });
+    $('upgTitle').hidden = avail.length === 0;
+    $('upgTitle').textContent = 'Tuning-Upgrades (' + avail.length + ')';
+    var more = $('upgMore');
+    more.hidden = avail.length <= 4;
+    more.textContent = showAllUpg ? 'Weniger zeigen' : 'Alle ' + avail.length + ' zeigen';
+  }
+  $('upgMore').addEventListener('click', function () { showAllUpg = !showAllUpg; renderShop(); });
+  document.querySelectorAll('#qtySelector .tab-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-qty'); buyQty = v === 'max' ? 'max' : parseInt(v, 10);
+      document.querySelectorAll('#qtySelector .tab-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      renderShop();
+    });
+  });
+
+  // ---------- Meister-Tab ----------
+  var talentRows = WI.TALENTS.map(function (t) {
+    return makeRow($('talentList'), function () { if (WI.buyTalent(s, t)) { toast(t.icon + ' ' + t.name + ' gelernt!'); achievements(); } });
+  });
+  function renderMeister() {
+    $('mbCount').textContent = int(s.mbEarned);
+    $('mbBonus').textContent = int(s.mbEarned * WI.mbPct(s) * 100);
+    $('mbFree').textContent = int(WI.mbFree(s));
+    var gain = WI.prestigeGain(s), btn = $('prestigeBtn');
+    btn.disabled = gain < 1;
+    btn.textContent = gain >= 1 ? 'Verkaufen (+' + int(gain) + ' 🏅)' : 'Verkaufen';
+    $('prestigeHint').textContent = gain >= 1
+      ? 'Bereit! Dein Bonus steigt von +' + int(s.mbEarned * WI.mbPct(s) * 100) + ' % auf +' + int((s.mbEarned + gain) * WI.mbPct(s) * 100) + ' %.'
+      : 'Nächster Meisterbrief bei weiteren ' + money(WI.moneyForNextMb(s)) + ' Verdienst.';
+    WI.TALENTS.forEach(function (t, i) {
+      var l = WI.lvl(s, t.id), c = WI.talentCost(s, t), maxed = c === null;
+      setRow(talentRows[i], { icon: t.icon, name: t.name + (t.cost.length > 1 ? ' <span class="talent-lvl">Stufe ' + l + '/' + t.cost.length + '</span>' : (l ? ' <span class="talent-lvl">✓</span>' : '')),
+        desc: t.desc, btnText: maxed ? 'Fertig' : int(c) + ' 🏅', ok: !maxed && WI.mbFree(s) >= c });
+    });
+  }
+  $('prestigeBtn').addEventListener('click', function () {
+    var gain = WI.prestigeGain(s); if (gain < 1) return;
+    modal('Werkstatt verkaufen?', 'Du bekommst <b>+' + int(gain) + ' 🏅 Meisterbriefe</b> und fängst neu an. Geld, Ausbauten, Werkzeuge' +
+      (WI.lvl(s, 'erbe') ? '' : ' und Tuning-Upgrades') + ' dieser Runde werden zurückgesetzt.', function () {
+      WI.prestige(s); achievements(); refresh(); save(); toast('🏅 +' + int(gain) + ' Meisterbriefe! Neue Werkstatt eröffnet.');
+      if (!s.starter && !s.starterOffered) {
+        s.starterOffered = true; save();
+        setTimeout(function () {
+          modal('🎁 Angebot für Neugründer', 'Das <b>Starterpaket</b>: 400 💎 und <b>dauerhaft +50 % Einkommen</b> – auch nach jedem weiteren Verkauf. Gibt es nur einmal.',
+            function () { switchTab('premium'); }, false, 'Ansehen');
+        }, 1500);
+      }
+    }, false, 'Ja, verkaufen');
+  });
+
+  // ---------- Shop-Tab: Diamanten ----------
+  var diamondRows = WI.DIAMOND_ITEMS.map(function (item) {
+    return makeRow($('diamondList'), function () { buyDiamondItem(item); });
+  });
+  function buyDiamondItem(item) {
+    var p = WI.diamondPrice(s, item); if (p === null || s.diamonds < p) return;
+    var t = now(), base = WI.baseProd(s);
+    if ((item.id === 'instant4' || item.id === 'instant24') && base <= 0) { toast('Erst einen Ausbau kaufen – dann lohnt sich das.'); return; }
+    s.diamonds -= p;
+    if (item.id === 'turbo') { s.turboUntil = Math.max(s.turboUntil, t) + 4 * 3600000; toast('⚡ Turbo aktiv: alles x2!'); }
+    else if (item.id === 'instant4') { WI.earn(s, base * 4 * 3600); toast('🕐 +' + money(base * 4 * 3600)); }
+    else if (item.id === 'instant24') { WI.earn(s, base * 24 * 3600); toast('⏩ +' + money(base * 24 * 3600)); }
+    else if (item.id === 'wrench') { spawnWrench(true); }
+    else if (item.id === 'perm') { s.permCount++; toast('💪 Dauer-Bonus jetzt +' + (s.permCount * 25) + ' %'); }
+    else if (item.id === 'offline') { s.offlineCount++; toast('🌙 Offline-Limit jetzt ' + Math.round(WI.offlineCapSec(s) / 3600) + ' Std.'); }
+    achievements();
+  }
+  function renderPremium() {
+    $('shopDiamonds').textContent = int(s.diamonds);
+    WI.DIAMOND_ITEMS.forEach(function (item, i) {
+      var p = WI.diamondPrice(s, item), base = WI.baseProd(s), desc = item.desc;
+      if (item.id === 'instant4') desc = '+' + money(base * 4 * 3600);
+      if (item.id === 'instant24') desc = '+' + money(base * 24 * 3600);
+      if (item.id === 'turbo' && now() < s.turboUntil) desc = 'Läuft noch ' + dur(s.turboUntil - now()) + '. Kaufen verlängert um 4 Std.';
+      if (item.id === 'perm') desc = item.desc + ' Aktiv: +' + (s.permCount * 25) + ' %';
+      if (item.id === 'offline') desc = 'Für immer. Jetzt: ' + Math.round(WI.offlineCapSec(s) / 3600) + ' Std.' + (p === null ? ' (Maximum)' : '');
+      setRow(diamondRows[i], { icon: item.icon, name: item.name, desc: desc, btnText: p === null ? 'Max.' : int(p) + ' 💎', ok: p !== null && s.diamonds >= p });
+    });
+    packEls.forEach(function (pe) {
+      var bought = pe.pack.once && s.starter;
+      pe.btn.disabled = bought;
+      pe.btn.textContent = bought ? 'Gekauft ✓' : Billing.price(pe.pack);
+    });
+  }
+
+  // ---------- Echtgeld-Käufe ----------
+  // In der Android-App stellt die App ein Objekt window.WerkstattBilling bereit (Google Play Billing):
+  //   WerkstattBilling.buy(productId)     startet den Kauf
+  //   WerkstattBilling.prices()           -> JSON {productId: "0,99 €", ...} mit den echten Store-Preisen
+  //   WerkstattBilling.restore()          meldet frühere Einmalkäufe erneut
+  // Die App ruft nach erfolgreicher, bestätigter Zahlung window.werkstattPurchase(productId, purchaseToken) auf.
+  var Billing = {
+    native: function () { return !!(window.WerkstattBilling && typeof window.WerkstattBilling.buy === 'function'); },
+    prices: null,
+    price: function (pack) {
+      if (this.native() && (!this.prices || !this.prices[pack.id])) { try { this.prices = JSON.parse(window.WerkstattBilling.prices() || '{}'); } catch (e) { this.prices = {}; } }
+      return (this.prices && this.prices[pack.id]) || pack.price;
+    },
+    buy: function (pack) {
+      if (this.native()) { window.WerkstattBilling.buy(pack.id); return; }
+      modal('Vorschau-Modus', 'Hier läuft das Spiel als Vorschau. Echtgeld-Käufe funktionieren erst in der Android-App über Google Play.<br><br>' +
+        'Kauf von <b>' + pack.name + '</b> zum Testen <b>kostenlos simulieren</b>?', function () {
+        grant(pack.id, 'test-' + now());
+      }, false, 'Simulieren');
+    }
+  };
+  function grant(productId, token) {
+    if (!token || s.purchases[token]) return false;
+    var pack = WI.PACKS.filter(function (p) { return p.id === productId; })[0]; if (!pack) return false;
+    if (pack.once && s.starter) return false;
+    s.purchases[token] = productId;
+    s.diamonds += pack.diamonds; s.diamondsBought += pack.diamonds;
+    if (pack.id === 'starter_pack') s.starter = true;
+    save(); refresh();
+    toast('💎 Danke! +' + int(pack.diamonds) + ' Diamanten' + (pack.id === 'starter_pack' ? ' und +50 % Einkommen' : ''), 5000);
+    return true;
+  }
+  window.werkstattPurchase = function (productId, token) { return grant(productId, token); };
+  window.werkstattBillingMessage = function (msg) { toast(msg, 5000); };
+  window.werkstattPricesChanged = function () { Billing.prices = null; refresh(); };
+  window.werkstattSave = function () { save(); };
+  window.werkstattResume = function () { offlineEarnings(); dailyBonus(); refresh(); };
+  var packEls = WI.PACKS.map(function (pack) {
+    var el = document.createElement('div'); el.className = 'pack' + (pack.once ? ' wide' : '');
+    el.innerHTML = '<b>' + (pack.once ? '🎁 ' : '') + pack.name + '</b>' + (pack.tag ? '<span class="tag">' + pack.tag + '</span>' : '') +
+      (pack.desc ? '<span class="prestige-hint">' + pack.desc + '</span>' : '') + '<button type="button" class="prestige-btn"></button>';
+    var btn = el.querySelector('button');
+    btn.addEventListener('click', function () { Billing.buy(pack); });
+    $('packGrid').appendChild(el);
+    return { pack: pack, btn: btn };
+  });
+  $('billingNote').textContent = Billing.native()
+    ? 'Bezahlung über Google Play. Digitale Inhalte werden sofort freigeschaltet.'
+    : 'Vorschau: Käufe werden hier nur simuliert. In der App läuft die Bezahlung über Google Play.';
+  $('restoreBtn').addEventListener('click', function () {
+    if (Billing.native() && window.WerkstattBilling.restore) { window.WerkstattBilling.restore(); toast('Käufe werden geprüft …'); }
+    else toast('Wiederherstellen geht in der App über dein Google-Konto.');
+  });
+  $('diamondChip').addEventListener('click', function () { switchTab('premium'); });
+
+  // ---------- Erfolge & Lackfarben ----------
+  var SKINS = [
+    { id: 'default', name: 'Werkstattschwarz', color: '#1c1e21', need: 0 }, { id: 'red', name: 'GTI-Rot', color: '#a8302f', need: 5 },
+    { id: 'white', name: 'Flotten-Weiß', color: '#d8d6d0', need: 10 }, { id: 'silver', name: 'Reflex-Silber', color: '#8f9296', need: 15 },
+    { id: 'blue', name: 'Renn-Blau', color: '#1f4a7a', need: 20 }, { id: 'green', name: 'Britisch-Grün', color: '#1f5a3a', need: 28 },
+    { id: 'orange', name: 'Signal-Orange', color: '#d0601f', need: 36 }, { id: 'purple', name: 'Violett-Perleffekt', color: '#4b2a6e', need: 44 },
+    { id: 'gold', name: 'Chrom-Gold', color: '#8a7020', need: 52 }, { id: 'pink', name: 'Bonbon-Pink', color: '#c0507e', need: 60 },
+    { id: 'black', name: 'Mattschwarz', color: '#0b0b0c', need: 68 }];
+  function achievements() {
+    var neu = WI.checkAch(s);
+    if (neu.length) {
+      toast(neu.length > 1 ? '🏆 ' + neu.length + ' neue Erfolge! +' + neu.length * 3 + ' 💎' : '🏆 ' + neu[0].name + ' (+3 💎)', 4000);
+      renderAchievements(); renderSkins(); save();
+    }
+  }
+  function renderAchievements() {
+    var list = $('achievementsList'); list.innerHTML = '';
+    $('achievementsCount').textContent = WI.achCount(s) + ' / ' + WI.ACH.length;
+    WI.ACH.forEach(function (x) {
+      var on = !!s.ach[x.id], row = document.createElement('div');
+      row.className = 'achievement-row' + (on ? ' unlocked' : '');
+      row.innerHTML = '<span class="achievement-icon">' + (on ? '🏆' : '🔒') + '</span><span class="achievement-info"><span class="achievement-name"></span><span class="achievement-desc"></span></span>';
+      row.querySelector('.achievement-name').textContent = x.name; row.querySelector('.achievement-desc').textContent = x.desc;
+      list.appendChild(row);
+    });
+  }
+  function applySkin() { var k = SKINS.filter(function (x) { return x.id === s.skin; })[0] || SKINS[0]; var b = $('carBody'); if (b) b.setAttribute('fill', k.color); }
+  function renderSkins() {
+    var el = $('skinsList'), n = WI.achCount(s); el.innerHTML = '';
+    SKINS.forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'skin-swatch' + (s.skin === k.id ? ' selected' : '') + (n >= k.need ? '' : ' locked');
+      b.style.background = k.color; b.title = n >= k.need ? k.name : '🔒 ab ' + k.need + ' Erfolgen';
+      b.addEventListener('click', function () { if (n < k.need) { toast('🔒 ' + k.name + ': ab ' + k.need + ' Erfolgen'); return; } s.skin = k.id; applySkin(); renderSkins(); save(); });
+      el.appendChild(b);
+    });
+  }
+  function renderStats() {
+    var gens = 0; WI.GENERATORS.forEach(function (g) { gens += s.owned[g.id]; });
+    var rows = [['💰 Insgesamt verdient', money(s.totalEarned)], ['🔁 Diese Runde verdient', money(s.runEarned)],
+      ['⏱️ Einkommen / Sek.', money(WI.prod(s, now()))], ['⚡ Einkommen / Klick', money(WI.click(s, now()))],
+      ['📈 Dauer-Multiplikator', 'x' + fmt(WI.permanentMult(s))], ['🖱️ Klicks', int(s.totalClicks)], ['📋 Aufträge erledigt', int(s.jobsDone)],
+      ['🔧 Goldene Schlüssel', int(s.wrenchClicks)], ['🦀 Rost entfernt', int(s.rustClicks)], ['🏗️ Ausbauten (Runde)', int(gens)],
+      ['🛠️ Tuning-Upgrades gekauft', int(s.upgradesBought)], ['🏅 Meisterbriefe', int(s.mbEarned)], ['🔁 Werkstatt verkauft', int(s.prestigeCount) + 'x'],
+      ['🌙 Offline-Limit', Math.round(WI.offlineCapSec(s) / 3600) + ' Std.'], ['📅 Tage gespielt', int(s.daysPlayed) + ' (Serie: ' + s.loginStreak + ')'],
+      ['🎯 Erfolge', WI.achCount(s) + ' / ' + WI.ACH.length]];
+    $('statsList').innerHTML = rows.map(function (r) { return '<div class="stat-row"><span class="stat-label">' + r[0] + '</span><span class="stat-value">' + r[1] + '</span></div>'; }).join('');
+  }
+
+  // ---------- Klicken & Aufträge ----------
+  var CARS = ['Kompaktwagen', 'Hot Hatch', 'Kombi', 'Kleinwagen', 'Oldtimer', 'Sportcoupé', 'Transporter', 'SUV', 'Cabrio', 'Pick-up', 'Rennwagen', 'Supersportwagen'];
+  var TASKS = ['Zahnriemen wechseln', 'Bremsen erneuern', 'Ölwechsel', 'TÜV-Vorbereitung', 'Turbolader tauschen', 'Gewindefahrwerk einbauen',
+    'Software abstimmen', 'Rost schweißen', 'Klimaanlage befüllen', 'Sportauspuff montieren', 'Kupplung tauschen', 'Fehlerspeicher auslesen'];
+  var job = null, nextJobAt = 0;
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function newJob() {
+    var need = 15 + Math.floor(Math.random() * 26);
+    job = { car: pick(CARS), task: pick(TASKS), need: need, done: 0, until: now() + (12 + need * 0.6) * 1000, secs: 60 + Math.random() * 180 };
+    job.reward = WI.jobReward(s, job.secs);
+    $('job').hidden = false; $('clickHint').textContent = 'Tippen für den Auftrag!';
+    renderJob();
+  }
+  function renderJob() {
+    if (!job) return;
+    $('jobTitle').textContent = '📋 ' + job.car + ': ' + job.task;
+    $('jobTime').textContent = Math.max(0, Math.ceil((job.until - now()) / 1000)) + ' s';
+    $('jobSub').textContent = job.done + ' / ' + job.need + ' Handgriffe · Lohn ' + money(job.reward);
+    $('jobBar').style.width = (100 * job.done / job.need) + '%';
+  }
+  function endJob(ok) {
+    if (ok) {
+      WI.earn(s, job.reward); s.jobsDone++;
+      var gem = Math.random() < 0.08 ? 1 + Math.floor(Math.random() * 3) : 0; s.diamonds += gem;
+      toast('✅ Auftrag erledigt: +' + money(job.reward) + (gem ? ' und +' + gem + ' 💎' : ''));
+      achievements();
+    } else toast('⌛ Der Kunde ist ungeduldig weggefahren.');
+    job = null; $('job').hidden = true; $('clickHint').textContent = 'Tippen zum Reparieren';
+    nextJobAt = now() + WI.jobDelay(s);
+  }
+  var lastFx = 0;
+  function bounce() { var svg = $('carSvg'); svg.classList.remove('bounce'); void svg.offsetWidth; svg.classList.add('bounce'); }
+  function floatNum(v, e) {
+    var z = $('clickZone'); if (z.querySelectorAll('.floating-number').length >= 14) return;
+    var el = document.createElement('span'); el.className = 'floating-number'; el.textContent = '+' + money(v);
+    var r = z.getBoundingClientRect(), x = r.width / 2, y = r.height / 2;
+    if (e && e.clientX) { x = e.clientX - r.left; y = e.clientY - r.top; }
+    el.style.left = x + 'px'; el.style.top = y + 'px'; z.appendChild(el); setTimeout(function () { el.remove(); }, 900);
+  }
+  function doClick(e) {
+    var v = WI.click(s, now()); WI.earn(s, v); s.totalClicks++;
+    if (job) { job.done++; if (job.done >= job.need) endJob(true); else renderJob(); }
+    if (now() - lastFx > 60) { lastFx = now(); floatNum(v, e); bounce(); }
+    updateTop();
+  }
+  $('clickZone').addEventListener('click', doClick);
+  $('clickZone').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doClick(e); } });
+
+  // ---------- Goldener Schlüssel & Rost ----------
+  var wrenchHide = null, wrenchNext = null, rustNext = null;
+  function scheduleWrench() { clearTimeout(wrenchNext); wrenchNext = setTimeout(function () { spawnWrench(false); }, WI.wrenchDelay(s)); }
+  function spawnWrench(bought) {
+    var el = $('goldenWrench'); el.style.top = (10 + Math.random() * 60) + '%'; el.style.left = (8 + Math.random() * 78) + '%'; el.hidden = false;
+    clearTimeout(wrenchHide); wrenchHide = setTimeout(function () { el.hidden = true; scheduleWrench(); }, bought ? 30000 : 13000);
+  }
+  $('goldenWrench').addEventListener('click', function () {
+    $('goldenWrench').hidden = true; clearTimeout(wrenchHide); s.wrenchClicks++;
+    if (Math.random() < 0.5) { s.frenzyUntil = now() + 30000; toast('🔧 Frenzy! Einkommen x7 für 30 Sekunden!'); }
+    else { var b = WI.baseProd(s), r = Math.max(b * 60, Math.min(s.money * 0.15, b * 900), 100); WI.earn(s, r); toast('🔧 Glückstreffer! +' + money(r)); }
+    achievements(); save(); scheduleWrench();
+  });
+  function scheduleRust() { clearTimeout(rustNext); rustNext = setTimeout(spawnRust, WI.rustDelay(s)); }
+  function showRust() { var el = $('rustParasite'); el.style.top = (18 + Math.random() * 15) + '%'; el.style.left = (50 + Math.random() * 25) + '%'; el.hidden = false; }
+  function spawnRust() {
+    if (s.rustAttachedAt || WI.baseProd(s) <= 0) { scheduleRust(); return; }
+    s.rustAttachedAt = now(); showRust(); toast('🦀 Ein Rost-Parasit frisst 15 % deines Einkommens! Schnell wegtippen.'); save();
+  }
+  $('rustParasite').addEventListener('click', function () {
+    var secs = Math.max(0, now() - s.rustAttachedAt) / 1000, back = Math.max(WI.baseProd(s), WI.baseProd(s) * 0.15 * secs * 1.1);
+    WI.earn(s, back); s.rustAttachedAt = 0; s.rustClicks++; $('rustParasite').hidden = true;
+    toast('🦀 Rost weggeklopft! +' + money(back) + ' zurückgewonnen.'); achievements(); save(); scheduleRust();
+  });
+
+  // ---------- Ticker ----------
+  var NEWS = ['Azubi Kevin hat schon wieder den Schraubenschlüssel verlegt 🔧', "Kunde fragt: 'Ist das normal?' – Antwort: 'Bei uns schon.'",
+    'Meister-Mechaniker Günther feiert 30-jähriges Jubiläum 🎉', 'Die Kaffeemaschine ist kaputt – Krisensitzung einberufen ☕',
+    'Gerücht: Werkstatt-Singularität saugt bald die ganze Straße auf 🌌', "TÜV-Prüfer wurde noch nie so oft 'gleich fertig' gesagt",
+    'Lackierkabine riecht wieder nach Bananen, niemand weiß warum 🍌', 'KI-Werkstattassistent wählt sich selbst zum Azubi des Monats 🧠',
+    'Neuer Rekord: Zahnriemen in 4 Minuten gewechselt ⏱️', 'Kunde bringt Auto mit Klebeband-Stoßstange – „hält doch“ 🩹',
+    'Tuning-Studio meldet: Gewindefahrwerk jetzt auch für Schubkarren 🛞', 'Rost-Parasiten bilden Gewerkschaft 🦀'];
+  function ticker() {
+    var pool = NEWS.concat(['💰 Insgesamt verdient: ' + money(s.totalEarned), '🏅 ' + int(s.mbEarned) + ' Meisterbriefe', '🏆 ' + WI.achCount(s) + ' Erfolge']);
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    $('newsTickerTrack').textContent = pool.join('   •   ');
+  }
+
+  // ---------- Tabs ----------
+  var tab = 'shop';
+  function switchTab(t) {
+    tab = t;
+    ['shop', 'meister', 'premium', 'achievements', 'stats'].forEach(function (x) { $('tab-' + x).hidden = x !== t; });
+    document.querySelectorAll('.main-tabs .tab-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
+    refresh();
+  }
+  document.querySelectorAll('.main-tabs .tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); }); });
+
+  // ---------- Spielstand übertragen ----------
+  $('exportBtn').addEventListener('click', function () {
+    save(); var box = $('saveBox'); box.hidden = false;
+    box.value = btoa(unescape(encodeURIComponent(JSON.stringify(s)))); box.select();
+    try { navigator.clipboard.writeText(box.value); toast('Code kopiert – gut aufheben!'); } catch (e) { toast('Code markiert – jetzt kopieren.'); }
+  });
+  $('importBtn').addEventListener('click', function () {
+    var box = $('saveBox');
+    if (box.hidden || !box.value.trim()) { box.hidden = false; box.value = ''; box.focus(); toast('Code einfügen und nochmal „Importieren“ tippen.'); return; }
+    try {
+      var data = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
+      if (!data || data.v !== 3) throw new Error('alt');
+      modal('Spielstand laden?', 'Der aktuelle Spielstand wird ersetzt.', function () { s = WI.repair(data, now()); save(); location.reload(); });
+    } catch (e) { toast('Der Code ist ungültig.'); }
+  });
+  $('resetAllBtn').addEventListener('click', function () {
+    var paid = Object.keys(s.purchases).length > 0;
+    modal('Wirklich alles löschen?', 'Alle Fortschritte, Meisterbriefe, Talente und Diamanten sind dann weg. Das kann nicht rückgängig gemacht werden.' +
+      (paid ? '<br><br><b>Achtung: Auch gekaufte Diamanten' + (s.starter ? ' und das Starterpaket' : '') + ' gehen dabei verloren.</b>' : '') +
+      '<br><br>Tippe zur Bestätigung <b>LÖSCHEN</b> ein:<input id="resetWord" autocomplete="off" style="width:100%;margin-top:8px;padding:9px;border-radius:6px;border:1px solid var(--panel-border);background:var(--bg-alt);color:var(--text-primary);font-size:15px">',
+      function () {
+        if (($('resetWord').value || '').trim().toUpperCase() !== 'LÖSCHEN') { toast('Nicht gelöscht – das Wort stimmte nicht.'); return; }
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
+        s = WI.fresh(now()); save(); location.reload();
+      }, false, 'Endgültig löschen');
+  });
+
+  // ---------- Anzeige ----------
+  function updateTop() {
+    var t = now();
+    $('moneyValue').textContent = money(s.money);
+    $('incomeValue').textContent = money(WI.prod(s, t));
+    $('clickValueDisplay').textContent = fmt(WI.click(s, t));
+    $('diamondChip').textContent = '💎 ' + int(s.diamonds);
+    $('totalEarned').textContent = 'Gesamt verdient: ' + money(s.totalEarned);
+    var b = [];
+    if (t < s.turboUntil) b.push('⚡ Turbo x2 · ' + dur(s.turboUntil - t));
+    if (t < s.frenzyUntil) b.push('🔧 Frenzy x7 · ' + Math.ceil((s.frenzyUntil - t) / 1000) + ' s');
+    if (s.rustAttachedAt) b.push('🦀 Rost frisst 15 %');
+    $('boostLine').textContent = b.join('   ');
+  }
+  function refresh() {
+    updateTop();
+    var g = WI.prestigeGain(s), mt = document.querySelector('.main-tabs [data-tab=meister]');
+    var worth = g >= Math.max(3, s.mbEarned) || WI.TALENTS.some(function (t) { var c = WI.talentCost(s, t); return c !== null && c <= WI.mbFree(s); });
+    mt.textContent = worth ? 'Meister ❗' : 'Meister';
+    if (tab === 'shop') renderShop();
+    if (tab === 'meister') renderMeister();
+    if (tab === 'premium') renderPremium();
+    if (tab === 'stats') renderStats();
+  }
+
+  // ---------- Start ----------
+  function init() {
+    load();
+    offlineEarnings();
+    dailyBonus();
+    achievements();
+    renderAchievements(); renderSkins(); applySkin(); refresh(); ticker();
+    if (s.rustAttachedAt) showRust(); else scheduleRust();
+    scheduleWrench();
+    nextJobAt = now() + 20000;
+    var last = now();
+    setInterval(function () {                    // 10x pro Sekunde: Einnahmen
+      var t = now(), dt = Math.min(1, (t - last) / 1000); last = t;
+      WI.earn(s, WI.prod(s, t) * dt);
+      if (job) { if (t > job.until) endJob(false); else renderJob(); }
+      else if (t > nextJobAt && WI.baseProd(s) > 0) newJob();
+      updateTop();
+    }, 100);
+    setInterval(function () {                    // 1x pro Sekunde: Automatik-Klicks, Listen, Erfolge
+      var a = WI.lvl(s, 'autoklick'); if (a) { WI.earn(s, WI.click(s, now()) * a); s.totalClicks += a; }
+      refresh(); achievements();
+    }, 1000);
+    setInterval(ticker, 30000);
+    setInterval(save, 5000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) save(); else { offlineEarnings(); dailyBonus(); refresh(); } });
+    window.addEventListener('beforeunload', save);
+  }
+  try { init(); } catch (err) { toast('Fehler beim Start: ' + (err && err.message ? err.message : err), 10000); }
+})();
+</script>
+</body>
+</html>

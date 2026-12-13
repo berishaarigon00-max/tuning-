@@ -6,7 +6,8 @@ const WI = require('../src/engine.js');
 const DAYS = +process.argv[2] || 400;
 const SESSION_MIN = +process.argv[3] || 20;
 const PAYER = +process.argv[4] || 0;          // 1 = kauft ab und zu Diamanten (20 € im Monat)
-const SESSIONS = [8, 13, 20];                 // Uhrzeiten
+const SESSIONS = [8, 13, 20];
+const NOAUTO = !!process.env.NOAUTO, NODIAM = !!process.env.NODIAM;   // ohne Druckluft-Schrauber / ohne Diamanten auszugeben                 // Uhrzeiten
 const STEP = 10;                              // Sekunden je Simulationsschritt in Sitzungen
 const CLICKS_PER_SEC = 3, CLICK_MIN = 5;      // in den ersten Minuten jeder Sitzung wird geklickt
 
@@ -45,11 +46,12 @@ function spend() {
 function talents() {
   for (let n = 0; n < 100; n++) {
     let best = null;
-    for (const ta of WI.TALENTS) { const c = WI.talentCost(s, ta); if (c !== null && c <= WI.mbFree(s) && (!best || c < best.c)) best = { ta, c }; }
+    for (const ta of WI.TALENTS) { if (NOAUTO && ta.id === 'autoklick') continue; const c = WI.talentCost(s, ta); if (c !== null && c <= WI.mbFree(s) && (!best || c < best.c)) best = { ta, c }; }
     if (!best) break; WI.buyTalent(s, best.ta);
   }
 }
 function diamonds() {
+  if (NODIAM) return;
   for (let n = 0; n < 20; n++) {
     const off = WI.DIAMOND_ITEMS.find(x => x.id === 'offline'), perm = WI.DIAMOND_ITEMS.find(x => x.id === 'perm');
     const po = WI.diamondPrice(s, off);
@@ -115,4 +117,5 @@ for (let day = 0; day < DAYS; day++) {
 console.log(log.join('\n'));
 console.log('\nErster Kauf je Ausbau (Tag):');
 console.log(WI.GENERATORS.map((g, i) => `${String(i + 1).padStart(2)} ${g.name.padEnd(30)} ${g.id in firstGen ? firstGen[g.id].toFixed(1) : '—'}`).join('\n'));
+console.log('Alle Ausbauten:', WI.GENERATORS.every(g => g.id in firstGen) ? 'Tag ' + firstGen.singularitaet.toFixed(0) : 'nicht erreicht');
 console.log('\nFehlende Erfolge:', WI.ACH.filter(x => !s.ach[x.id]).map(x => x.name).join(', '));

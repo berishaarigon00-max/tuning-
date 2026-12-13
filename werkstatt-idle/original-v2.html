@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Werkstatt-Idle</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Werkstatt">
+<meta name="theme-color" content="#1a1c1e">
+<link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIldlcmtzdGF0dC1JZGxlIiwgInNob3J0X25hbWUiOiAiV2Vya3N0YXR0IiwgInN0YXJ0X3VybCI6ICIuIiwgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMxYTFjMWUiLCAidGhlbWVfY29sb3IiOiAiIzFhMWMxZSIsICJpY29ucyI6IFt7InNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWw7YmFzZTY0LFBITjJaeUI0Yld4dWN6MGlhSFIwY0RvdkwzZDNkeTUzTXk1dmNtY3ZNakF3TUM5emRtY2lJSFpwWlhkQ2IzZzlJakFnTUNBeE9USWdNVGt5SWo0OGNtVmpkQ0IzYVdSMGFEMGlNVGt5SWlCb1pXbG5hSFE5SWpFNU1pSWdjbmc5SWpNeUlpQm1hV3hzUFNJak1XRXhZekZsSWk4K1BIUmxlSFFnZUQwaU9UWWlJSGs5SWpFek5pSWdabTl1ZEMxemFYcGxQU0l4TVRnaUlIUmxlSFF0WVc1amFHOXlQU0p0YVdSa2JHVWlQdkNmbXBjOEwzUmxlSFErUEM5emRtYysiLCAic2l6ZXMiOiAiMTkyeDE5MiIsICJ0eXBlIjogImltYWdlL3N2Zyt4bWwifSwgeyJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sO2Jhc2U2NCxQSE4yWnlCNGJXeHVjejBpYUhSMGNEb3ZMM2QzZHk1M015NXZjbWN2TWpBd01DOXpkbWNpSUhacFpYZENiM2c5SWpBZ01DQXhPVElnTVRreUlqNDhjbVZqZENCM2FXUjBhRDBpTVRreUlpQm9aV2xuYUhROUlqRTVNaUlnY25nOUlqTXlJaUJtYVd4c1BTSWpNV0V4WXpGbElpOCtQSFJsZUhRZ2VEMGlPVFlpSUhrOUlqRXpOaUlnWm05dWRDMXphWHBsUFNJeE1UZ2lJSFJsZUhRdFlXNWphRzl5UFNKdGFXUmtiR1VpUHZDZm1wYzhMM1JsZUhRK1BDOXpkbWMrIiwgInNpemVzIjogIjUxMng1MTIiLCAidHlwZSI6ICJpbWFnZS9zdmcreG1sIn1dfQ==">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMWExYzFlIi8+PHRleHQgeD0iOTYiIHk9IjEzNiIgZm9udC1zaXplPSIxMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfmpc8L3RleHQ+PC9zdmc+">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMWExYzFlIi8+PHRleHQgeD0iOTYiIHk9IjEzNiIgZm9udC1zaXplPSIxMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfmpc8L3RleHQ+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1c1e;
+    --bg-alt: #151719;
+    --panel: #24272a;
+    --panel-border: #383c40;
+    --accent-orange: #e8622c;
+    --accent-orange-dim: #b84e24;
+    --accent-yellow: #f5b942;
+    --text-primary: #ede9e2;
+    --text-secondary: #9a9d9f;
+    --disabled: #4a4d50;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    position: relative;
+  }
+
+  .golden-wrench {
+    position: absolute;
+    z-index: 50;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle at 35% 30%, #fff6c8, #f5b942 55%, #c98a1f 100%);
+    box-shadow: 0 0 16px 4px rgba(245, 185, 66, 0.8);
+    font-size: 24px;
+    cursor: pointer;
+    animation: wrenchPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes wrenchPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+  }
+
+  .rust-parasite {
+    position: absolute;
+    z-index: 40;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle at 35% 30%, #a66a3c, #6b3f22 60%, #3f2415 100%);
+    box-shadow: 0 0 10px 2px rgba(107, 63, 34, 0.7);
+    font-size: 17px;
+    cursor: pointer;
+    animation: rustWiggle 2.4s ease-in-out infinite;
+  }
+  @keyframes rustWiggle {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 22px 20px 16px;
+    gap: 12px;
+  }
+
+  .title {
+    font-family: 'Bebas Neue', 'Inter', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin: 0;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+  .title span {
+    color: var(--accent-orange);
+    display: block;
+    font-size: 15px;
+    letter-spacing: 7px;
+    margin-top: 3px;
+  }
+
+  .money-display { text-align: right; display: flex; flex-direction: column; }
+  .money-label { font-size: 11px; color: var(--text-secondary); }
+  .money-value {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--accent-yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hazard-stripe {
+    height: 6px;
+    background: repeating-linear-gradient(-45deg, var(--accent-yellow), var(--accent-yellow) 10px, var(--bg-alt) 10px, var(--bg-alt) 20px);
+    opacity: 0.85;
+    flex-shrink: 0;
+  }
+
+  main {
+    flex: 1;
+    padding: 20px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .click-zone {
+    background: radial-gradient(circle at 50% 32%, var(--panel) 0%, var(--bg-alt) 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 26px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+    margin-bottom: 4px;
+  }
+  .click-zone:hover { border-color: var(--accent-orange-dim); }
+  .click-zone:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 3px; }
+
+  .cars-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .car-svg { width: 100%; max-width: 260px; height: auto; transition: transform 0.1s ease, max-width 0.2s ease; }
+  .car-svg.bounce { animation: carBounce 0.35s ease; }
+  @keyframes carBounce {
+    0% { transform: scale(1) rotate(0deg); }
+    30% { transform: scale(1.05) rotate(-1deg); }
+    60% { transform: scale(0.98) rotate(1deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .click-hint { margin: 6px 0 0; font-size: 13px; color: var(--text-secondary); }
+  .click-value { margin: 0; font-size: 14px; color: var(--accent-yellow); font-weight: 600; }
+
+  .floating-number {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 700;
+    color: var(--accent-yellow);
+    font-size: 16px;
+    animation: floatUp 0.9s ease-out forwards;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -160%); }
+  }
+
+  .income-line { text-align: center; margin: -6px 0 0; font-size: 13px; color: var(--text-secondary); }
+  .income-line b { color: var(--text-primary); font-weight: 600; }
+
+  .prestige-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .prestige-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .prestige-label { font-size: 13px; font-weight: 600; color: var(--accent-yellow); }
+  .prestige-hint { font-size: 11px; color: var(--text-secondary); }
+  .prestige-btn {
+    flex-shrink: 0;
+    background: var(--accent-orange);
+    color: #1a1c1e;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .prestige-btn:hover:not(:disabled) { background: var(--accent-yellow); }
+  .prestige-btn:disabled { background: var(--disabled); color: var(--text-secondary); cursor: not-allowed; }
+  .prestige-btn:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 2px; }
+
+  .prestige-confirm {
+    background: var(--bg-alt);
+    border: 1px solid var(--accent-yellow);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .prestige-confirm[hidden] { display: none; }
+  .prestige-confirm-actions { display: flex; gap: 8px; }
+  .prestige-confirm-actions button {
+    flex: 1;
+    padding: 9px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  #prestigeConfirmYes { background: var(--accent-orange); color: #1a1c1e; }
+  #prestigeConfirmYes:hover { background: var(--accent-yellow); }
+  #prestigeConfirmNo { background: var(--panel-border); color: var(--text-primary); }
+  #resetConfirmYes { background: #c0392b; color: #ede9e2; }
+  #resetConfirmYes:hover { background: #e74c3c; }
+  #resetConfirmNo { background: var(--panel-border); color: var(--text-primary); }
+
+  .tabs { display: flex; gap: 4px; margin-top: 4px; }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-secondary);
+    padding: 9px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--panel); color: var(--accent-yellow); border-color: var(--accent-orange-dim); }
+
+  .shop-list { display: flex; flex-direction: column; }
+
+  .shop-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--panel-border);
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+  }
+  .shop-row.affordable { opacity: 1; }
+
+  .shop-icon { font-size: 23px; width: 30px; text-align: center; flex-shrink: 0; }
+
+  .shop-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .shop-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .shop-name small { font-weight: 400; color: var(--text-secondary); }
+  .shop-desc { font-size: 12px; color: var(--text-secondary); }
+
+  .buy-btn {
+    flex-shrink: 0;
+    background: var(--accent-orange);
+    color: #1a1c1e;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    min-width: 86px;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .buy-btn:hover:not(:disabled) { background: var(--accent-yellow); }
+  .buy-btn:active:not(:disabled) { transform: scale(0.95); }
+  .buy-btn:disabled { background: var(--disabled); color: var(--text-secondary); cursor: not-allowed; }
+  .buy-btn:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 2px; }
+
+  .achievements-count { font-size: 12px; color: var(--text-secondary); margin: 0 0 4px; text-align: right; }
+  .achievements-list { display: flex; flex-direction: column; }
+
+  .stats-list { display: flex; flex-direction: column; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--panel-border);
+    font-size: 14px;
+  }
+  .stat-label { color: var(--text-secondary); }
+  .stat-value { color: var(--accent-yellow); font-weight: 700; text-align: right; }
+
+  .skins-heading { font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 4px 0 10px; }
+  .skins-list { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid var(--panel-border); }
+  .skin-swatch { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--panel-border); cursor: pointer; }
+  .skin-swatch.selected { border-color: var(--accent-yellow); box-shadow: 0 0 0 2px var(--accent-yellow); }
+  .skin-swatch.locked { opacity: 0.3; cursor: not-allowed; }
+  .achievement-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--panel-border);
+    opacity: 0.45;
+    transition: opacity 0.15s ease;
+  }
+  .achievement-row.unlocked { opacity: 1; }
+  .achievement-icon { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+  .achievement-info { display: flex; flex-direction: column; }
+  .achievement-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .achievement-desc { font-size: 11px; color: var(--text-secondary); }
+
+  .footer {
+    text-align: center;
+    padding: 14px 20px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--panel-border);
+  }
+
+  .reset-all-btn {
+    display: block;
+    margin: 0 auto 20px;
+    padding: 8px 16px;
+    font-size: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .reset-all-btn:hover { color: var(--accent-orange); border-color: var(--accent-orange); }
+
+  .news-ticker {
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 6px 0;
+    white-space: nowrap;
+  }
+  .news-ticker-track {
+    display: inline-block;
+    padding-left: 100%;
+    animation: tickerScroll 32s linear infinite;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  @keyframes tickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 90%;
+    background: var(--panel);
+    border: 1px solid var(--accent-yellow);
+    color: var(--text-primary);
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    z-index: 100;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .car-svg.bounce, .floating-number { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <button type="button" id="goldenWrench" class="golden-wrench" hidden aria-label="Goldener Schraubenschlüssel">🔧</button>
+    <button type="button" id="rustParasite" class="rust-parasite" hidden aria-label="Rost-Parasit">🦀</button>
+    <div class="news-ticker"><span class="news-ticker-track" id="newsTickerTrack"></span></div>
+    <header class="header">
+      <h1 class="title">WERKSTATT<span>IDLE</span></h1>
+      <div class="money-display">
+        <span class="money-label">Kontostand</span>
+        <span class="money-value" id="moneyValue">0 €</span>
+      </div>
+    </header>
+
+    <div class="hazard-stripe" aria-hidden="true"></div>
+
+    <main>
+      <section class="click-zone" id="clickZone" role="button" tabindex="0" aria-label="Autos reparieren und Geld verdienen">
+        <div class="cars-row" id="carsRow">
+          <svg id="carSvg" class="car-svg" viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="130" cy="132" rx="101" ry="7" fill="#000000" opacity="0.28"/>
+            <rect x="95" y="37" width="28" height="6" rx="2" fill="#101113"/>
+            <path id="carBody" d="M25,120 L25,106 Q28,90 45,84 Q60,80 63,74 L71,54 Q76,45 92,44 L132,44 Q146,45 153,53 L170,67 L188,69 Q206,70 217,79 Q231,88 231,105 L230,118 Q229,127 219,128 L45,128 Q30,127 25,120 Z" fill="#1c1e21"/>
+            <path d="M70,70 L80,54 L128,50 L152,60 L160,70 L100,71 Z" fill="#0d0e0f"/>
+            <rect x="190" y="76" width="28" height="9" rx="2" fill="#0d0e0f"/>
+            <circle cx="195" cy="80.5" r="1.3" fill="#33363a"/>
+            <circle cx="201" cy="80.5" r="1.3" fill="#33363a"/>
+            <circle cx="207" cy="80.5" r="1.3" fill="#33363a"/>
+            <circle cx="213" cy="80.5" r="1.3" fill="#33363a"/>
+            <path d="M188,72 L212,72 L208,79 L184,79 Z" fill="#c0392b"/>
+            <line x1="150" y1="70" x2="150" y2="126" stroke="#c0392b" stroke-width="2"/>
+            <circle cx="203" cy="72" r="6" fill="#e8e6e0"/>
+            <circle cx="217" cy="75" r="5" fill="#e8e6e0"/>
+            <circle cx="212" cy="108" r="4" fill="#e8a13c"/>
+            <path d="M219,128 L233,125 L231,132 L216,133 Z" fill="#101113"/>
+            <circle cx="28" cy="126" r="3" fill="#9a9d9f"/>
+            <text x="207" y="97" font-size="7" font-weight="700" fill="#c0392b" text-anchor="middle" font-family="Arial, sans-serif">GTI</text>
+            <circle cx="48" cy="113" r="19" fill="#0a0b0c"/>
+            <circle cx="48" cy="113" r="11" fill="#aeb2b6"/>
+            <line x1="48" y1="102" x2="48" y2="124" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="37" y1="113" x2="59" y2="113" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="40" y1="105" x2="56" y2="121" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="40" y1="121" x2="56" y2="105" stroke="#6b6e71" stroke-width="1.5"/>
+            <circle cx="48" cy="113" r="4" fill="#c0392b"/>
+            <circle cx="208" cy="108" r="23" fill="#0a0b0c"/>
+            <circle cx="208" cy="108" r="14" fill="#aeb2b6"/>
+            <line x1="208" y1="94" x2="208" y2="122" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="194" y1="108" x2="222" y2="108" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="198" y1="98" x2="218" y2="118" stroke="#6b6e71" stroke-width="1.5"/>
+            <line x1="198" y1="118" x2="218" y2="98" stroke="#6b6e71" stroke-width="1.5"/>
+            <circle cx="208" cy="108" r="5" fill="#c0392b"/>
+            <g transform="translate(120,90)">
+              <circle r="15" fill="#151719" opacity="0.85"/>
+              <text x="0" y="6" font-size="17" text-anchor="middle">🔧</text>
+            </g>
+          </svg>
+        </div>
+        <p class="click-hint">Tippen zum Reparieren</p>
+        <p class="click-value">+<span id="clickValueDisplay">1</span> € pro Klick</p>
+      </section>
+
+      <p class="income-line">Einkommen: <b id="incomeValue">0 €</b> / Sek.</p>
+
+      <section class="prestige-panel">
+        <div class="prestige-info">
+          <span class="prestige-label">🏅 <span id="prestigeCount">0</span> Meisterbriefe (+<span id="prestigeBonus">0</span>%)</span>
+          <span class="prestige-hint" id="prestigeHint">Noch 1 Mio. € bis zum nächsten Meisterbrief.</span>
+        </div>
+        <button class="prestige-btn" id="prestigeBtn" type="button" disabled>Verkaufen (+0 🏅)</button>
+      </section>
+
+      <div class="prestige-confirm" id="prestigeConfirm" hidden>
+        <span>Werkstatt verkaufen und neu eröffnen? Geld, Mitarbeiter und Werkzeuge dieser Runde werden zurückgesetzt, du bekommst dauerhaft <b id="confirmGain">+0</b> Meisterbrief(e).</span>
+        <div class="prestige-confirm-actions">
+          <button type="button" id="prestigeConfirmYes">Ja, verkaufen</button>
+          <button type="button" id="prestigeConfirmNo">Abbrechen</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tabShop" type="button">Werkstatt</button>
+        <button class="tab-btn" id="tabAchievements" type="button">Erfolge</button>
+        <button class="tab-btn" id="tabPremium" type="button">Shop</button>
+        <button class="tab-btn" id="tabStats" type="button">Statistik</button>
+      </div>
+
+      <section class="shop" id="shopSection">
+        <div class="tabs" id="qtySelector" style="margin-bottom:10px;">
+          <button type="button" class="tab-btn active" data-qty="1">1x</button>
+          <button type="button" class="tab-btn" data-qty="2">2x</button>
+          <button type="button" class="tab-btn" data-qty="5">5x</button>
+          <button type="button" class="tab-btn" data-qty="10">10x</button>
+          <button type="button" class="tab-btn" data-qty="max">Max</button>
+        </div>
+        <div class="shop-list" id="shopList"></div>
+      </section>
+
+      <section class="premium-section" id="premiumSection" hidden>
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label" id="boostLabel">⚡ 2x Tempo für 30 Min.</span>
+            <span class="prestige-hint" id="boostHint">Kostenlos.</span>
+          </div>
+          <button class="prestige-btn" id="boostBtn" type="button">Aktivieren</button>
+        </section>
+
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label" id="megaBoostLabel">🚀 1.000.000x Tempo für 1 Std.</span>
+            <span class="prestige-hint" id="megaBoostHint">Kostenlos.</span>
+          </div>
+          <button class="prestige-btn" id="megaBoostBtn" type="button">Aktivieren</button>
+        </section>
+
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label" id="hourBoostLabel">🕐 1 Std. Ertrag sofort</span>
+            <span class="prestige-hint">Kostenlos.</span>
+          </div>
+          <button class="prestige-btn" id="hourBoostBtn" type="button">Kaufen</button>
+        </section>
+
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label">💎 +5 Meisterbriefe sofort</span>
+            <span class="prestige-hint">Kostenlos.</span>
+          </div>
+          <button class="prestige-btn" id="certBoostBtn" type="button">Kaufen</button>
+        </section>
+
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label" id="dayBoostLabel">⏩ 24 Std. Ertrag sofort</span>
+            <span class="prestige-hint">Kostenlos.</span>
+          </div>
+          <button class="prestige-btn" id="dayBoostBtn" type="button">Kaufen</button>
+        </section>
+
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label">🎯 Alle Erfolge freischalten</span>
+            <span class="prestige-hint">Kostenlos.</span>
+          </div>
+          <button class="prestige-btn" id="allAchBtn" type="button">Kaufen</button>
+        </section>
+
+        <section class="prestige-panel">
+          <div class="prestige-info">
+            <span class="prestige-label" id="permBoostLabel">💪 Permanenter +50%-Bonus</span>
+            <span class="prestige-hint">Kostenlos, stapelbar.</span>
+          </div>
+          <button class="prestige-btn" id="permBoostBtn" type="button">Kaufen</button>
+        </section>
+      </section>
+
+      <section class="achievements" id="achievementsSection" hidden>
+        <p class="achievements-count" id="achievementsCount">0 / 0</p>
+        <div class="achievements-list" id="achievementsList"></div>
+      </section>
+
+      <section class="achievements" id="statsSection" hidden>
+        <p class="skins-heading">🎨 Lackfarben (Belohnung für Erfolge)</p>
+        <div class="skins-list" id="skinsList"></div>
+        <div class="stats-list" id="statsList"></div>
+      </section>
+    </main>
+
+    <footer class="footer" id="totalEarned">Gesamt verdient: 0 €</footer>
+    <button class="reset-all-btn" id="resetAllBtn" type="button">🗑️ Alles zurücksetzen</button>
+    <div class="prestige-confirm" id="resetConfirm" hidden style="margin: 0 16px 20px;">
+      <span>Wirklich ALLES zurücksetzen? Das kann nicht rückgängig gemacht werden.</span>
+      <div class="prestige-confirm-actions">
+        <button type="button" id="resetConfirmYes">Ja, alles löschen</button>
+        <button type="button" id="resetConfirmNo">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="welcomeToast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CLICK_UPGRADES = [
+    { id: 'tools1', name: 'Schraubenzieher-Set', baseCost: 20.7125, clickBonus: 1, icon: '🪛' },
+    { id: 'tools2', name: 'Schlagschrauber', baseCost: 248.55, clickBonus: 4, icon: '🔩' },
+    { id: 'tools3', name: 'Hydraulikheber', baseCost: 2485.5, clickBonus: 20, icon: '⚙️' },
+    { id: 'tools4', name: 'Profi-Werkzeugwagen', baseCost: 24855, clickBonus: 150, icon: '🧰' },
+    { id: 'tools5', name: 'Diagnosecomputer', baseCost: 248550, clickBonus: 1200, icon: '💻' },
+    { id: 'tools6', name: 'Robotarm', baseCost: 2.4855e+06, clickBonus: 10000, icon: '🤖' },
+    { id: 'tools7', name: 'KI-Werkstattassistent', baseCost: 2.4855e+07, clickBonus: 80000, icon: '🧠' }
+  ];
+
+  var GENERATORS = [
+    { id: 'azubi', name: 'Azubi', baseCost: 12.4275, production: 1500, icon: '🧑‍🔧' },
+    { id: 'mechaniker', name: 'Mechaniker', baseCost: 82.85, production: 15000, icon: '👨‍🔧' },
+    { id: 'meister', name: 'Meister-Mechaniker', baseCost: 911.35, production: 120000, icon: '🏅' },
+    { id: 'huebuehne', name: 'Zweite Hebebühne', baseCost: 9942, production: 705000, icon: '🚗' },
+    { id: 'lack', name: 'Lackierkabine', baseCost: 107705, production: 3900000, icon: '🎨' },
+    { id: 'filiale', name: 'Autohaus-Filiale', baseCost: 1.1599e+06, production: 21000000, icon: '🏢' },
+    { id: 'kette', name: 'Werkstattkette', baseCost: 1.24275e+07, production: 117000000, icon: '🌍' },
+    { id: 'tuning', name: 'Tuning-Studio', baseCost: 1.36703e+08, production: 660000000, icon: '🏎️' },
+    { id: 'konzern', name: 'Werkstatt-Konzern', baseCost: 1.4913e+09, production: 3900000000, icon: '🏭' },
+    { id: 'imperium', name: 'Werkstatt-Imperium', baseCost: 1.657e+10, production: 24000000000, icon: '👑' },
+    { id: 'portal', name: 'Ersatzteil-Portal', baseCost: 4.6396e+10, production: 53760000000, icon: '🌀' },
+    { id: 'zeitmaschine', name: 'Zeitmaschine', baseCost: 1.29909e+11, production: 120420000000, icon: '⏰' },
+    { id: 'antimaterie', name: 'Antimaterie-Turbolader', baseCost: 3.63712e+11, production: 269700000000, icon: '⚛️' },
+    { id: 'prisma', name: 'Lack-Prisma', baseCost: 1.01823e+12, production: 604200000000, icon: '🔮' },
+    { id: 'glueck', name: 'Glücks-Generator', baseCost: 2.8517e+12, production: 1353450000000, icon: '🍀' },
+    { id: 'fraktal', name: 'Fraktal-Motor', baseCost: 7.98509e+12, production: 3031500000000, icon: '🌪️' },
+    { id: 'bordcomputer', name: 'Bordcomputer-Konsole', baseCost: 2.23612e+13, production: 6790500000000, icon: '💾' },
+    { id: 'multiversum', name: 'Werkstatt-Multiversum', baseCost: 6.26015e+13, production: 15210000000000, icon: '🌌' },
+    { id: 'kigehirn', name: 'KI-Gehirn-Werkstatt', baseCost: 1.75311e+14, production: 34080000000000, icon: '🧠' },
+    { id: 'duselbst', name: 'Du selbst', baseCost: 4.90804e+14, production: 76335000000000, icon: '🧍' },
+    { id: 'wurmloch', name: 'Werkstatt-Wurmloch', baseCost: 1.37448e+15, production: 171000000000000, icon: '🕳️' },
+    { id: 'kosmoschluessel', name: 'Kosmischer Schraubenschlüssel', baseCost: 3.84756e+15, production: 382950000000000, icon: '🔧' },
+    { id: 'galaktisch', name: 'Galaktische Lackiererei', baseCost: 1.07705e+16, production: 857850000000000, icon: '🌠' },
+    { id: 'quanten', name: 'Quanten-Hebebühne', baseCost: 3.01657e+16, production: 1.9215e15, icon: '🔬' },
+    { id: 'sternenstaub', name: 'Sternenstaub-Turbine', baseCost: 8.4507e+16, production: 4.305e15, icon: '✨' },
+    { id: 'schwarzesloch', name: 'Schwarzes-Loch-Presswerk', baseCost: 2.36537e+17, production: 9.642e15, icon: '⚫' },
+    { id: 'fliessband', name: 'Multiversum-Fließband', baseCost: 6.6222e+17, production: 2.16e16, icon: '🏗️' },
+    { id: 'ewigkeit', name: 'Ewigkeits-Ölwechsel', baseCost: 1.85418e+18, production: 4.8375e16, icon: '⏳' },
+    { id: 'allmacht', name: 'Allmacht-Werkstatt', baseCost: 5.19221e+18, production: 1.08375e17, icon: '👁️' },
+    { id: 'singularitaet', name: 'Werkstatt-Singularität', baseCost: 1.45402e+19, production: 2.427e17, icon: '🌟' }
+  ];
+
+  var MILESTONES = [10, 25, 50, 100];
+  function milestoneMultiplier(owned) {
+    var mult = 1;
+    for (var i = 0; i < MILESTONES.length; i++) {
+      if (owned >= MILESTONES[i]) mult *= 2;
+    }
+    return mult;
+  }
+  function nextMilestone(owned) {
+    for (var i = 0; i < MILESTONES.length; i++) {
+      if (owned < MILESTONES[i]) return MILESTONES[i];
+    }
+    return null;
+  }
+
+  var SKINS = [
+    { id: 'default', name: 'Werkstattschwarz', color: '#1c1e21', need: 0 },
+    { id: 'red', name: 'GTI-Rot', color: '#a8302f', need: 3 },
+    { id: 'white', name: 'Flotten-Weiß', color: '#d8d6d0', need: 6 },
+    { id: 'silver', name: 'Reflex-Silber', color: '#8f9296', need: 10 },
+    { id: 'blue', name: 'Renn-Blau', color: '#1f4a7a', need: 15 },
+    { id: 'gold', name: 'Chrom-Gold', color: '#8a7020', need: 20 }
+  ];
+
+  var ACHIEVEMENTS = [
+    { id: 'earn_10', name: 'Erste Reparatur', desc: '10 € insgesamt verdient', check: function () { return state.totalEarned >= 10; } },
+    { id: 'earn_1k', name: 'Kleines Geschäft', desc: '1.000 € insgesamt verdient', check: function () { return state.totalEarned >= 1000; } },
+    { id: 'earn_100k', name: 'Laufender Betrieb', desc: '100.000 € insgesamt verdient', check: function () { return state.totalEarned >= 100000; } },
+    { id: 'earn_1m', name: 'Werkstatt-Millionär', desc: '1 Mio. € insgesamt verdient', check: function () { return state.totalEarned >= 1000000; } },
+    { id: 'earn_10m', name: 'Expandierender Betrieb', desc: '10 Mio. € insgesamt verdient', check: function () { return state.totalEarned >= 10000000; } },
+    { id: 'earn_100m', name: 'Autoimperium', desc: '100 Mio. € insgesamt verdient', check: function () { return state.totalEarned >= 100000000; } },
+    { id: 'earn_1b', name: 'Werkstatt-Dynastie', desc: '1 Mrd. € insgesamt verdient', check: function () { return state.totalEarned >= 1000000000; } },
+    { id: 'earn_100b', name: 'Autoimperium XXL', desc: '100 Mrd. € insgesamt verdient', check: function () { return state.totalEarned >= 100000000000; } },
+    { id: 'earn_1t', name: 'Legende der Branche', desc: '1 Bio. € insgesamt verdient', check: function () { return state.totalEarned >= 1000000000000; } },
+    { id: 'click_1', name: 'Erster Handgriff', desc: '1 Klick', check: function () { return state.totalClicks >= 1; } },
+    { id: 'click_100', name: 'Fleißige Hände', desc: '100 Klicks', check: function () { return state.totalClicks >= 100; } },
+    { id: 'click_1000', name: 'Schwielen garantiert', desc: '1.000 Klicks', check: function () { return state.totalClicks >= 1000; } },
+    { id: 'click_10000', name: 'Dauerschrauber', desc: '10.000 Klicks', check: function () { return state.totalClicks >= 10000; } },
+    { id: 'hire_1', name: 'Erster Mitarbeiter', desc: 'Ersten Ausbau gekauft', check: function () { return GENERATORS.some(function (g) { return (state.owned[g.id] || 0) > 0; }); } },
+    { id: 'hire_all', name: 'Volles Haus', desc: 'Jeden Ausbau mindestens einmal gekauft', check: function () { return GENERATORS.every(function (g) { return (state.owned[g.id] || 0) > 0; }); } },
+    { id: 'hire_all_10', name: 'Rundum ausgebaut', desc: 'Von jedem Ausbau mindestens 10 besitzen', check: function () { return GENERATORS.every(function (g) { return (state.owned[g.id] || 0) >= 10; }); } },
+    { id: 'hire_10_one', name: 'Zehnerpack', desc: '10x vom gleichen Ausbau besitzen (x2 Bonus)', check: function () { return GENERATORS.some(function (g) { return (state.owned[g.id] || 0) >= 10; }); } },
+    { id: 'hire_25_one', name: 'Fuhrpark', desc: '25x vom gleichen Ausbau besitzen (x4 Bonus)', check: function () { return GENERATORS.some(function (g) { return (state.owned[g.id] || 0) >= 25; }); } },
+    { id: 'hire_50_one', name: 'Halbes Hundert', desc: '50x vom gleichen Ausbau besitzen (x8 Bonus)', check: function () { return GENERATORS.some(function (g) { return (state.owned[g.id] || 0) >= 50; }); } },
+    { id: 'hire_100_one', name: 'Hundertschaft', desc: '100x vom gleichen Ausbau besitzen (x16 Bonus, Maximum)', check: function () { return GENERATORS.some(function (g) { return (state.owned[g.id] || 0) >= 100; }); } },
+    { id: 'prestige_1', name: 'Neuanfang', desc: 'Werkstatt zum ersten Mal verkauft', check: function () { return state.prestigeCount >= 1; } },
+    { id: 'prestige_5', name: 'Seriengründer', desc: '5x neu eröffnet', check: function () { return state.prestigeCount >= 5; } },
+    { id: 'prestige_10', name: 'Wiederholungstäter', desc: '10x neu eröffnet', check: function () { return state.prestigeCount >= 10; } },
+    { id: 'prestige_25', name: 'Verkaufsprofi', desc: '25x neu eröffnet', check: function () { return state.prestigeCount >= 25; } },
+    { id: 'earn_1qa', name: 'Wirtschaftswunder', desc: '1 Billiarde € insgesamt verdient', check: function () { return state.totalEarned >= 1e15; } },
+    { id: 'earn_1qi', name: 'Jenseits der Vorstellung', desc: '1 Trillion € insgesamt verdient', check: function () { return state.totalEarned >= 1e18; } },
+    { id: 'earn_1sx', name: 'Galaktischer Konzern', desc: '1 Trilliarde € insgesamt verdient', check: function () { return state.totalEarned >= 1e21; } },
+    { id: 'click_100000', name: 'Klick-Maschine', desc: '100.000 Klicks', check: function () { return state.totalClicks >= 100000; } },
+    { id: 'click_1000000', name: 'Karpaltunnel-Champion', desc: '1 Mio. Klicks', check: function () { return state.totalClicks >= 1000000; } },
+    { id: 'hire_all_100', name: 'Vollausbau', desc: 'Von jedem Ausbau mindestens 100 besitzen (Milestone-Maximum überall)', check: function () { return GENERATORS.every(function (g) { return (state.owned[g.id] || 0) >= 100; }); } },
+    { id: 'hire_all_1000', name: 'Werkstatt-Imperator', desc: 'Von jedem Ausbau mindestens 1.000 besitzen', check: function () { return GENERATORS.every(function (g) { return (state.owned[g.id] || 0) >= 1000; }); } },
+    { id: 'hire_1000_one', name: 'Tausenderclub', desc: '1.000x vom gleichen Ausbau besitzen', check: function () { return GENERATORS.some(function (g) { return (state.owned[g.id] || 0) >= 1000; }); } },
+    { id: 'prestige_50', name: 'Halbes Meisterstück', desc: '50x neu eröffnet (50% Prestige-Bonus)', check: function () { return state.prestigeCount >= 50; } },
+    { id: 'prestige_100', name: 'Werkstatt-Großmeister', desc: '100x neu eröffnet (volle 100% Prestige-Bonus)', check: function () { return state.prestigeCount >= 100; } }
+  ];
+
+  var COST_SCALE = 1.15;
+  var RUST_DRAIN = 0.15;
+  var SAVE_KEY = 'werkstatt-idle-save-v2';
+  var OLD_SAVE_KEY = 'werkstatt-idle-save-v1';
+  var MAX_OFFLINE_SECONDS = 8 * 3600;
+  var PRESTIGE_THRESHOLD = 1000000000;
+  var VISUAL_FEEDBACK_MIN_INTERVAL = 60;
+  var MAX_FLOATING_NUMBERS = 14;
+  var lastVisualFeedback = 0;
+
+  function freshState() {
+    var s = {
+      money: 0,
+      totalEarned: 0,
+      runEarned: 0,
+      owned: {},
+      unlockedAchievements: {},
+      prestigePoints: 0,
+      prestigeCount: 0,
+      speedBoostUntil: 0,
+      megaBoostUntil: 0,
+      permanentBoostCount: 0,
+      frenzyUntil: 0,
+      rustAttachedAt: 0,
+      selectedSkin: 'default',
+      totalClicks: 0,
+      lastSeen: Date.now()
+    };
+    GENERATORS.forEach(function (g) { s.owned[g.id] = 0; });
+    CLICK_UPGRADES.forEach(function (u) { s.owned[u.id] = 0; });
+    return s;
+  }
+  var state = freshState();
+
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* Speicher nicht verfügbar */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      var oldBought = saved.boughtClickUpgrades || {};
+      state = Object.assign(state, saved);
+      state.owned = Object.assign({}, state.owned);
+      state.unlockedAchievements = Object.assign({}, state.unlockedAchievements);
+      GENERATORS.forEach(function (g) { if (!(g.id in state.owned)) state.owned[g.id] = 0; });
+      CLICK_UPGRADES.forEach(function (u) {
+        if (!(u.id in state.owned)) state.owned[u.id] = oldBought[u.id] ? 1 : 0;
+      });
+      delete state.boughtClickUpgrades;
+      delete state.clickValue;
+      if (typeof state.runEarned !== 'number') state.runEarned = state.totalEarned || 0;
+      if (typeof state.prestigePoints !== 'number') state.prestigePoints = 0;
+      if (typeof state.prestigeCount !== 'number') state.prestigeCount = 0;
+      if (typeof state.speedBoostUntil !== 'number') state.speedBoostUntil = 0;
+      if (typeof state.megaBoostUntil !== 'number') state.megaBoostUntil = 0;
+      if (typeof state.permanentBoostCount !== 'number') state.permanentBoostCount = 0;
+      if (typeof state.frenzyUntil !== 'number') state.frenzyUntil = 0;
+      if (typeof state.rustAttachedAt !== 'number') state.rustAttachedAt = 0;
+      if (typeof state.selectedSkin !== 'string') state.selectedSkin = 'default';
+      if (typeof state.totalClicks !== 'number') state.totalClicks = 0;
+
+      var now = Date.now();
+      var elapsedSec = Math.min((now - (state.lastSeen || now)) / 1000, MAX_OFFLINE_SECONDS);
+      if (elapsedSec > 30) {
+        var rate = totalProduction();
+        var earned = rate * elapsedSec;
+        if (earned > 0) {
+          state.money += earned;
+          state.totalEarned += earned;
+          state.runEarned += earned;
+          showWelcomeToast(earned, elapsedSec);
+        }
+      }
+    } catch (e) { /* Speicher beschädigt oder nicht verfügbar, neu starten */ }
+  }
+
+  var SHOP_FREE = true;
+  function currentCost(baseCost, owned) { return SHOP_FREE ? 0 : baseCost * Math.pow(COST_SCALE, owned); }
+
+  var buyQty = 1;
+  function resolveQty(baseCost, owned) {
+    if (buyQty !== 'max') return buyQty;
+    if (SHOP_FREE) return 1000;
+    var unitCost = baseCost * Math.pow(COST_SCALE, owned);
+    var n = Math.floor(Math.log(1 + state.money * (COST_SCALE - 1) / unitCost) / Math.log(COST_SCALE));
+    return Math.max(1, Math.min(n, 100000));
+  }
+  function costForQty(baseCost, owned, qty) {
+    var total = 0;
+    for (var i = 0; i < qty; i++) total += currentCost(baseCost, owned + i);
+    return total;
+  }
+
+  function getBaseBonus() {
+    var achievementBonus = Object.keys(state.unlockedAchievements).length * 0.02;
+    var prestigeBonus = Math.min(state.prestigeCount * 0.01, 1.0);
+    var permBonus = (state.permanentBoostCount || 0) * 0.5;
+    return Math.min(achievementBonus + prestigeBonus + permBonus, 1.0);
+  }
+  function getGlobalMultiplier() {
+    var speedBonus = (Date.now() < state.speedBoostUntil) ? 2 : 1;
+    var frenzyBonus = (Date.now() < state.frenzyUntil) ? 7 : 1;
+    return (1 + getBaseBonus()) * speedBonus * frenzyBonus;
+  }
+
+  function totalProduction() {
+    var raw;
+    if (Date.now() < state.megaBoostUntil) {
+      raw = 1e47;
+    } else {
+      var base = GENERATORS.reduce(function (sum, g) {
+        var owned = state.owned[g.id] || 0;
+        return sum + g.production * owned * milestoneMultiplier(owned);
+      }, 0);
+      raw = base * getGlobalMultiplier();
+    }
+    return state.rustAttachedAt ? raw * (1 - RUST_DRAIN) : raw;
+  }
+
+  function baseClickValue() {
+    var bonus = CLICK_UPGRADES.reduce(function (sum, u) { return sum + u.clickBonus * (state.owned[u.id] || 0); }, 0);
+    return 1 + bonus;
+  }
+
+  function effectiveClickValue() {
+    if (Date.now() < state.megaBoostUntil) return 1e47;
+    return baseClickValue() * getGlobalMultiplier();
+  }
+
+  function minOwnedGenerators() {
+    return GENERATORS.reduce(function (min, g) { return Math.min(min, state.owned[g.id] || 0); }, Infinity);
+  }
+  function prestigeOwnedRequirement() { return 10 + state.prestigeCount * 10; }
+  function prestigeOwnedBonusActive() { return minOwnedGenerators() >= prestigeOwnedRequirement(); }
+  function prestigeGainAmount() {
+    var base = Math.floor(Math.sqrt(state.runEarned / PRESTIGE_THRESHOLD));
+    return prestigeOwnedBonusActive() ? base * 2 : base;
+  }
+
+  function formatNumber(value) {
+    if (value < 1000) {
+      var rounded = Math.round(value * 100) / 100;
+      return rounded.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    }
+    var units = [
+      { threshold: 1e48, suffix: 'Okt.' },
+      { threshold: 1e45, suffix: 'Spd.' },
+      { threshold: 1e42, suffix: 'Spt.' },
+      { threshold: 1e39, suffix: 'Sxd.' },
+      { threshold: 1e36, suffix: 'Sxt.' },
+      { threshold: 1e33, suffix: 'Qud.' },
+      { threshold: 1e30, suffix: 'Qui.' },
+      { threshold: 1e27, suffix: 'Qrd.' },
+      { threshold: 1e24, suffix: 'Quadr.' },
+      { threshold: 1e21, suffix: 'Trd.' },
+      { threshold: 1e18, suffix: 'Trill.' },
+      { threshold: 1e15, suffix: 'Brd.' },
+      { threshold: 1e12, suffix: 'Bio.' },
+      { threshold: 1e9, suffix: 'Mrd.' },
+      { threshold: 1e6, suffix: 'Mio.' },
+      { threshold: 1e3, suffix: 'Tsd.' }
+    ];
+    for (var i = 0; i < units.length; i++) {
+      if (value >= units[i].threshold) {
+        return (value / units[i].threshold).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' ' + units[i].suffix;
+      }
+    }
+    return Math.floor(value).toLocaleString('de-DE');
+  }
+
+  function formatMoney(value) { return formatNumber(value) + ' €'; }
+
+  var moneyValueEl = document.getElementById('moneyValue');
+  var incomeValueEl = document.getElementById('incomeValue');
+  var clickValueDisplayEl = document.getElementById('clickValueDisplay');
+  var totalEarnedEl = document.getElementById('totalEarned');
+  var shopListEl = document.getElementById('shopList');
+  var clickZoneEl = document.getElementById('clickZone');
+  var achievementsListEl = document.getElementById('achievementsList');
+
+  function createShopRow(opts) {
+    var row = document.createElement('div');
+    row.className = 'shop-row' + (opts.affordable ? ' affordable' : '');
+    var ownedHtml = opts.owned !== undefined ? ' <small>(' + opts.owned + ')</small>' : '';
+    row.innerHTML =
+      '<span class="shop-icon">' + opts.icon + '</span>' +
+      '<span class="shop-info">' +
+        '<span class="shop-name">' + opts.name + ownedHtml + '</span>' +
+        '<span class="shop-desc">' + opts.desc + '</span>' +
+      '</span>' +
+      '<button class="buy-btn" type="button"' + (opts.affordable ? '' : ' disabled') + '>' + formatMoney(opts.cost) + (opts.qty > 1 ? ' (x' + opts.qty + ')' : '') + '</button>';
+    row.querySelector('.buy-btn').addEventListener('click', function () {
+      try {
+        opts.onBuy();
+      } catch (err) {
+        var toast = document.getElementById('welcomeToast');
+        if (toast) {
+          toast.textContent = 'Fehler beim Kauf: ' + (err && err.message ? err.message : err);
+          toast.hidden = false;
+        }
+      }
+    });
+    return row;
+  }
+
+  function renderShop() {
+    shopListEl.innerHTML = '';
+    var mult = getGlobalMultiplier();
+
+    CLICK_UPGRADES.forEach(function (u) {
+      var owned = state.owned[u.id] || 0;
+      var qty = resolveQty(u.baseCost, owned);
+      var cost = costForQty(u.baseCost, owned, qty);
+      shopListEl.appendChild(createShopRow({
+        icon: u.icon,
+        name: u.name,
+        desc: '+' + formatMoney(u.clickBonus * mult) + ' pro Klick',
+        cost: cost,
+        qty: qty,
+        owned: owned,
+        affordable: state.money >= cost,
+        onBuy: function () { buyClickUpgrade(u); }
+      }));
+    });
+
+    GENERATORS.forEach(function (g) {
+      var owned = state.owned[g.id] || 0;
+      var qty = resolveQty(g.baseCost, owned);
+      var cost = costForQty(g.baseCost, owned, qty);
+      var msMult = milestoneMultiplier(owned);
+      var desc = formatMoney(g.production * msMult * mult) + ' / Sek.';
+      if (msMult > 1) desc += ' (x' + msMult + ' Bonus)';
+      var next = nextMilestone(owned);
+      if (next !== null) desc += ' · x2 ab ' + next;
+      shopListEl.appendChild(createShopRow({
+        icon: g.icon,
+        name: g.name,
+        desc: desc,
+        cost: cost,
+        qty: qty,
+        owned: owned,
+        affordable: state.money >= cost,
+        onBuy: function () { buyGenerator(g); }
+      }));
+    });
+  }
+
+  function applySkin() {
+    var skin = SKINS.filter(function (s) { return s.id === state.selectedSkin; })[0] || SKINS[0];
+    var body = document.getElementById('carBody');
+    if (body) body.setAttribute('fill', skin.color);
+  }
+
+  function selectSkin(id) {
+    var unlockedCount = Object.keys(state.unlockedAchievements).length;
+    var skin = SKINS.filter(function (s) { return s.id === id; })[0];
+    if (!skin || unlockedCount < skin.need) return;
+    state.selectedSkin = id;
+    applySkin();
+    renderSkins();
+    save();
+  }
+
+  function renderSkins() {
+    var el = document.getElementById('skinsList');
+    var unlockedCount = Object.keys(state.unlockedAchievements).length;
+    el.innerHTML = SKINS.map(function (s) {
+      var unlocked = unlockedCount >= s.need;
+      var selected = state.selectedSkin === s.id;
+      var label = unlocked ? s.name : ('🔒 ab ' + s.need + ' Erfolgen');
+      return '<button type="button" class="skin-swatch' + (selected ? ' selected' : '') + (unlocked ? '' : ' locked') +
+        '" data-skin="' + s.id + '" style="background:' + s.color + '" title="' + label + '"></button>';
+    }).join('');
+    el.querySelectorAll('.skin-swatch').forEach(function (btn) {
+      btn.addEventListener('click', function () { selectSkin(btn.getAttribute('data-skin')); });
+    });
+  }
+
+  function renderStats() {
+    var el = document.getElementById('statsList');
+    var ownedGenerators = GENERATORS.reduce(function (s, g) { return s + (state.owned[g.id] || 0); }, 0);
+    var ownedTools = CLICK_UPGRADES.reduce(function (s, u) { return s + (state.owned[u.id] || 0); }, 0);
+    var rows = [
+      ['💰 Insgesamt verdient', formatMoney(state.totalEarned)],
+      ['👛 Aktuelles Guthaben', formatMoney(state.money)],
+      ['🖱️ Klicks insgesamt', formatNumber(state.totalClicks)],
+      ['⚡ Einkommen / Klick', formatMoney(effectiveClickValue())],
+      ['⏱️ Einkommen / Sek.', formatMoney(totalProduction())],
+      ['🔁 Werkstatt verkauft', formatNumber(state.prestigeCount) + 'x'],
+      ['🏅 Meisterbriefe', formatNumber(state.prestigePoints)],
+      ['💪 Permanente Boni', formatNumber(state.permanentBoostCount || 0) + 'x'],
+      ['🧰 Werkzeuge gekauft', formatNumber(ownedTools)],
+      ['🏗️ Ausbauten gekauft', formatNumber(ownedGenerators)],
+      ['🎯 Erfolge', Object.keys(state.unlockedAchievements).length + ' / ' + ACHIEVEMENTS.length],
+      ['📈 Globaler Multiplikator', formatNumber(getGlobalMultiplier()) + 'x']
+    ];
+    el.innerHTML = rows.map(function (r) {
+      return '<div class="stat-row"><span class="stat-label">' + r[0] + '</span><span class="stat-value">' + r[1] + '</span></div>';
+    }).join('');
+  }
+
+  function renderAchievements() {
+    achievementsListEl.innerHTML = '';
+    var unlockedCount = Object.keys(state.unlockedAchievements).length;
+    document.getElementById('achievementsCount').textContent = unlockedCount + ' / ' + ACHIEVEMENTS.length;
+
+    ACHIEVEMENTS.forEach(function (a) {
+      var unlocked = !!state.unlockedAchievements[a.id];
+      var row = document.createElement('div');
+      row.className = 'achievement-row' + (unlocked ? ' unlocked' : '');
+      row.innerHTML =
+        '<span class="achievement-icon">' + (unlocked ? '🏆' : '🔒') + '</span>' +
+        '<span class="achievement-info">' +
+          '<span class="achievement-name">' + a.name + '</span>' +
+          '<span class="achievement-desc">' + a.desc + '</span>' +
+        '</span>';
+      achievementsListEl.appendChild(row);
+    });
+  }
+
+  function updateStats() {
+    moneyValueEl.textContent = formatMoney(state.money);
+    incomeValueEl.textContent = formatMoney(totalProduction());
+    clickValueDisplayEl.textContent = formatNumber(effectiveClickValue());
+    totalEarnedEl.textContent = 'Gesamt verdient: ' + formatMoney(state.totalEarned);
+  }
+
+  function updatePrestigeUI() {
+    var gain = prestigeGainAmount();
+    var mult = getGlobalMultiplier();
+    document.getElementById('prestigeCount').textContent = formatNumber(state.prestigePoints);
+    document.getElementById('prestigeBonus').textContent = formatNumber(Math.round(getBaseBonus() * 100));
+    var btn = document.getElementById('prestigeBtn');
+    var hint = document.getElementById('prestigeHint');
+    var minOwned = minOwnedGenerators();
+    var req = prestigeOwnedRequirement();
+    var bonusTxt = prestigeOwnedBonusActive()
+      ? ' 2x-Besitz-Bonus aktiv! (jeder Ausbau ≥ ' + req + ')'
+      : ' Für 2x-Bonus: jeden Ausbau min. ' + req + 'x (schwächster: ' + minOwned + ').';
+    if (gain >= 1) {
+      btn.disabled = false;
+      btn.textContent = 'Verkaufen (+' + formatNumber(gain) + ' 🏅)';
+      hint.textContent = 'Bereit! Dauerhafter Bonus, Fortschritt dieser Runde wird zurückgesetzt.' + bonusTxt;
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'Verkaufen (+0 🏅)';
+      var needed = Math.max(0, PRESTIGE_THRESHOLD - state.runEarned);
+      hint.textContent = 'Noch ' + formatMoney(needed) + ' bis zum nächsten Meisterbrief.' + bonusTxt;
+    }
+  }
+
+  function boostCost() { return 0; }
+
+  function updateBoostUI() {
+    var btn = document.getElementById('boostBtn');
+    var label = document.getElementById('boostLabel');
+    var hint = document.getElementById('boostHint');
+    var remaining = state.speedBoostUntil - Date.now();
+    if (remaining > 0) {
+      var mins = Math.floor(remaining / 60000);
+      var secs = Math.floor((remaining % 60000) / 1000);
+      label.textContent = '⚡ 2x Tempo aktiv: noch ' + mins + ':' + (secs < 10 ? '0' : '') + secs;
+      hint.textContent = 'Alle Einnahmen sind verdoppelt.';
+      btn.disabled = true;
+      btn.textContent = 'Läuft...';
+    } else {
+      label.textContent = '⚡ 2x Tempo für 30 Min.';
+      hint.textContent = 'Kostenlos.';
+      btn.disabled = false;
+      btn.textContent = 'Kostenlos aktivieren';
+    }
+  }
+
+  function buyBoost() {
+    state.speedBoostUntil = Date.now() + 30 * 60 * 1000;
+    updateBoostUI();
+    updateStats();
+    save();
+  }
+
+  function updateMegaBoostUI() {
+    var btn = document.getElementById('megaBoostBtn');
+    var label = document.getElementById('megaBoostLabel');
+    var hint = document.getElementById('megaBoostHint');
+    var remaining = state.megaBoostUntil - Date.now();
+    if (remaining > 0) {
+      var mins = Math.floor(remaining / 60000);
+      var secs = Math.floor((remaining % 60000) / 1000);
+      label.textContent = '🚀 1.000.000x aktiv: noch ' + mins + ':' + (secs < 10 ? '0' : '') + secs;
+      hint.textContent = 'Einkommen ist x1.000.000.';
+      btn.disabled = true;
+      btn.textContent = 'Läuft...';
+    } else {
+      label.textContent = '🚀 1.000.000x Tempo für 1 Std.';
+      hint.textContent = 'Kostenlos.';
+      btn.disabled = false;
+      btn.textContent = 'Kostenlos aktivieren';
+    }
+  }
+
+  function buyMegaBoost() {
+    state.megaBoostUntil = Date.now() + 60 * 60 * 1000;
+    updateMegaBoostUI();
+    updateStats();
+    save();
+  }
+
+  function instantHourCost() { return 0; }
+
+  function buyInstantHour() {
+    var reward = Math.floor(totalProduction() * 3600);
+    if (reward < 1) return;
+    state.money += reward;
+    state.totalEarned += reward;
+    state.runEarned += reward;
+    updateShopExtras();
+    updateStats();
+    save();
+  }
+
+  function masterCertCost() { return 0; }
+
+  function buyMasterCerts() {
+    state.prestigePoints += 5;
+    updateShopExtras();
+    updatePrestigeUI();
+    updateStats();
+    save();
+  }
+
+  function buyDayBoost() {
+    var reward = Math.floor(totalProduction() * 86400);
+    if (reward < 1) return;
+    state.money += reward;
+    state.totalEarned += reward;
+    state.runEarned += reward;
+    updateShopExtras();
+    updateStats();
+    save();
+  }
+
+  function buyAllAchievements() {
+    ACHIEVEMENTS.forEach(function (a) { state.unlockedAchievements[a.id] = true; });
+    renderAchievements();
+    updatePrestigeUI();
+    updateStats();
+    save();
+  }
+
+  function buyPermanentBoost() {
+    state.permanentBoostCount = (state.permanentBoostCount || 0) + 1;
+    updatePrestigeUI();
+    updateStats();
+    save();
+  }
+
+  var goldenWrenchTimeout = null;
+  function scheduleGoldenWrench() {
+    var delay = 30000 + Math.random() * 60000;
+    setTimeout(spawnGoldenWrench, delay);
+  }
+  function spawnGoldenWrench() {
+    var el = document.getElementById('goldenWrench');
+    var top = 10 + Math.random() * 65;
+    var left = 8 + Math.random() * 78;
+    el.style.top = top + '%';
+    el.style.left = left + '%';
+    el.hidden = false;
+    goldenWrenchTimeout = setTimeout(function () {
+      el.hidden = true;
+      scheduleGoldenWrench();
+    }, 13000);
+  }
+  function clickGoldenWrench() {
+    var el = document.getElementById('goldenWrench');
+    el.hidden = true;
+    clearTimeout(goldenWrenchTimeout);
+    if (Math.random() < 0.5) {
+      state.frenzyUntil = Date.now() + 30000;
+      showToast('🔧 Frenzy! Einkommen x7 für 30 Sekunden!');
+    } else {
+      var reward = Math.floor(Math.max(totalProduction() * 900, state.money * 0.15));
+      if (reward < 1) reward = 100;
+      state.money += reward;
+      state.totalEarned += reward;
+      state.runEarned += reward;
+      showToast('🔧 Glückstreffer! +' + formatMoney(reward));
+    }
+    updateStats();
+    updatePrestigeUI();
+    save();
+    scheduleGoldenWrench();
+  }
+
+  function scheduleRustParasite() {
+    var delay = 90000 + Math.random() * 90000;
+    setTimeout(spawnRustParasite, delay);
+  }
+  function spawnRustParasite() {
+    if (state.rustAttachedAt) return;
+    state.rustAttachedAt = Date.now();
+    var el = document.getElementById('rustParasite');
+    el.style.top = (18 + Math.random() * 15) + '%';
+    el.style.left = (50 + Math.random() * 25) + '%';
+    el.hidden = false;
+    showToast('🦀 Ein Rost-Parasit nagt an deinem Auto! Frisst ' + Math.round(RUST_DRAIN * 100) + '% Einkommen, bis du ihn wegklickst.');
+    save();
+  }
+  function clickRustParasite() {
+    var el = document.getElementById('rustParasite');
+    var attachedSec = Math.max(0, (Date.now() - state.rustAttachedAt) / 1000);
+    var rawRate = totalProduction() / (1 - RUST_DRAIN);
+    var bonus = Math.floor(rawRate * RUST_DRAIN * attachedSec * 1.1);
+    if (bonus < 1) bonus = Math.floor(rawRate) || 1;
+    state.money += bonus;
+    state.totalEarned += bonus;
+    state.runEarned += bonus;
+    state.rustAttachedAt = 0;
+    el.hidden = true;
+    showToast('🦀 Rost weggeklopft! +' + formatMoney(bonus) + ' zurückgewonnen.');
+    updateStats();
+    save();
+    scheduleRustParasite();
+  }
+
+  var NEWS_FLAVOR_LINES = [
+    'Azubi Kevin hat schon wieder den Schraubenschlüssel verlegt 🔧',
+    "Kunde fragt: 'Ist das normal?' – Antwort: 'Bei uns schon.'",
+    'Meister-Mechaniker Günther feiert 30-jähriges Jubiläum 🎉',
+    'Die Kaffeemaschine ist kaputt – Krisensitzung einberufen ☕',
+    'Gerücht: Werkstatt-Singularität saugt bald die ganze Straße auf 🌌',
+    "TÜV-Prüfer wurde noch nie so oft 'gleich fertig' gesagt",
+    'Lackierkabine riecht wieder nach Bananen, niemand weiß warum 🍌',
+    'KI-Werkstattassistent wählt sich selbst zum Azubi des Monats 🧠'
+  ];
+
+  function updateNewsTicker() {
+    var track = document.getElementById('newsTickerTrack');
+    var stats = [
+      '💰 Insgesamt verdient: ' + formatMoney(state.totalEarned),
+      '🖱️ ' + formatNumber(state.totalClicks) + ' Klicks insgesamt',
+      '🏅 ' + Object.keys(state.unlockedAchievements).length + ' Erfolge freigeschaltet',
+      '🔁 ' + state.prestigeCount + 'x verkauft'
+    ];
+    var pool = NEWS_FLAVOR_LINES.concat(stats);
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    track.textContent = pool.join('   •   ');
+  }
+
+  function updateShopExtras() {
+    var hourBtn = document.getElementById('hourBoostBtn');
+    var hourLabel = document.getElementById('hourBoostLabel');
+    var hReward = Math.floor(totalProduction() * 3600);
+    hourLabel.textContent = '🕐 1 Std. Ertrag sofort (+' + formatMoney(hReward) + ')';
+    hourBtn.disabled = hReward < 1;
+    hourBtn.textContent = 'Kostenlos kaufen';
+
+    var certBtn = document.getElementById('certBoostBtn');
+    certBtn.disabled = false;
+    certBtn.textContent = 'Kostenlos kaufen';
+
+    var dayBtn = document.getElementById('dayBoostBtn');
+    var dayLabel = document.getElementById('dayBoostLabel');
+    var dReward = Math.floor(totalProduction() * 86400);
+    dayLabel.textContent = '⏩ 24 Std. Ertrag sofort (+' + formatMoney(dReward) + ')';
+    dayBtn.disabled = dReward < 1;
+    dayBtn.textContent = 'Kostenlos kaufen';
+
+    var allAchBtn = document.getElementById('allAchBtn');
+    allAchBtn.disabled = false;
+    allAchBtn.textContent = 'Kostenlos kaufen';
+
+    var permBtn = document.getElementById('permBoostBtn');
+    var permLabel = document.getElementById('permBoostLabel');
+    permLabel.textContent = '💪 Permanenter +50%-Bonus (' + (state.permanentBoostCount || 0) + 'x aktiv)';
+    permBtn.disabled = false;
+    permBtn.textContent = 'Kostenlos kaufen';
+  }
+
+  function checkAchievements(silent) {
+    var newlyUnlocked = [];
+    ACHIEVEMENTS.forEach(function (a) {
+      if (!state.unlockedAchievements[a.id] && a.check()) {
+        state.unlockedAchievements[a.id] = true;
+        newlyUnlocked.push(a);
+      }
+    });
+    if (newlyUnlocked.length > 0) {
+      if (!silent) showAchievementToast(newlyUnlocked[0], newlyUnlocked.length);
+      renderAchievements();
+      renderSkins();
+      updatePrestigeUI();
+      save();
+    }
+    return newlyUnlocked.length > 0;
+  }
+
+  function buyClickUpgrade(u) {
+    var owned = state.owned[u.id] || 0;
+    var qty = resolveQty(u.baseCost, owned);
+    var cost = costForQty(u.baseCost, owned, qty);
+    if (state.money < cost) return;
+    state.money -= cost;
+    state.owned[u.id] = owned + qty;
+    renderShop();
+    updateStats();
+    checkAchievements();
+    save();
+  }
+
+  function buyGenerator(g) {
+    var owned = state.owned[g.id] || 0;
+    var qty = resolveQty(g.baseCost, owned);
+    var cost = costForQty(g.baseCost, owned, qty);
+    if (state.money < cost) return;
+    state.money -= cost;
+    state.owned[g.id] = owned + qty;
+    renderShop();
+    updateStats();
+    checkAchievements();
+    save();
+  }
+
+  function spawnFloatingNumber(amount, evt) {
+    if (clickZoneEl.querySelectorAll('.floating-number').length >= MAX_FLOATING_NUMBERS) return;
+    var el = document.createElement('span');
+    el.className = 'floating-number';
+    el.textContent = '+' + formatMoney(amount);
+    var rect = clickZoneEl.getBoundingClientRect();
+    var x = rect.width / 2, y = rect.height / 2 + 10;
+    if (evt && typeof evt.clientX === 'number' && evt.clientX !== 0) {
+      x = evt.clientX - rect.left;
+      y = evt.clientY - rect.top;
+    }
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    clickZoneEl.appendChild(el);
+    setTimeout(function () { el.remove(); }, 900);
+  }
+
+  function bounceCarSvg() {
+    var svg = document.getElementById('carSvg');
+    svg.classList.remove('bounce');
+    void svg.offsetWidth;
+    svg.classList.add('bounce');
+  }
+
+  function showToast(message, duration) {
+    var toast = document.getElementById('welcomeToast');
+    toast.textContent = message;
+    toast.hidden = false;
+    setTimeout(function () { toast.hidden = true; }, duration || 4000);
+  }
+
+  function handleClick(evt) {
+    var gain = effectiveClickValue();
+    state.money += gain;
+    state.totalEarned += gain;
+    state.runEarned += gain;
+    state.totalClicks += 1;
+
+    var now = Date.now();
+    if (now - lastVisualFeedback >= VISUAL_FEEDBACK_MIN_INTERVAL) {
+      lastVisualFeedback = now;
+      spawnFloatingNumber(gain, evt);
+      bounceCarSvg();
+    }
+
+    updateStats();
+    updatePrestigeUI();
+    checkAchievements();
+  }
+
+  function showWelcomeToast(earned, elapsedSec) {
+    var toast = document.getElementById('welcomeToast');
+    var minutes = Math.floor(elapsedSec / 60);
+    toast.textContent = 'Willkommen zurück! Während du weg warst (' + minutes + ' Min.) hat deine Werkstatt ' + formatMoney(earned) + ' verdient.';
+    toast.hidden = false;
+    setTimeout(function () { toast.hidden = true; }, 6000);
+  }
+
+  function showAchievementToast(achievement, count) {
+    var toast = document.getElementById('welcomeToast');
+    toast.textContent = count > 1 ? ('🏆 ' + count + ' neue Erfolge freigeschaltet!') : ('🏆 Erfolg freigeschaltet: ' + achievement.name);
+    toast.hidden = false;
+    setTimeout(function () { toast.hidden = true; }, 4000);
+  }
+
+  function executePrestige() {
+    var gain = prestigeGainAmount();
+    if (gain < 1) return;
+    state.prestigePoints += gain;
+    state.prestigeCount += 1;
+    state.money = 0;
+    state.runEarned = 0;
+    GENERATORS.forEach(function (g) { state.owned[g.id] = 0; });
+    CLICK_UPGRADES.forEach(function (u) { state.owned[u.id] = 0; });
+
+    renderShop();
+    updateStats();
+    updatePrestigeUI();
+    checkAchievements();
+    save();
+  }
+
+  function switchTab(tab) {
+    var shopSection = document.getElementById('shopSection');
+    var achievementsSection = document.getElementById('achievementsSection');
+    var premiumSection = document.getElementById('premiumSection');
+    var statsSection = document.getElementById('statsSection');
+    var tabShopBtn = document.getElementById('tabShop');
+    var tabAchievementsBtn = document.getElementById('tabAchievements');
+    var tabPremiumBtn = document.getElementById('tabPremium');
+    var tabStatsBtn = document.getElementById('tabStats');
+    shopSection.hidden = tab !== 'shop';
+    achievementsSection.hidden = tab !== 'achievements';
+    premiumSection.hidden = tab !== 'premium';
+    statsSection.hidden = tab !== 'stats';
+    tabShopBtn.classList.toggle('active', tab === 'shop');
+    tabAchievementsBtn.classList.toggle('active', tab === 'achievements');
+    tabPremiumBtn.classList.toggle('active', tab === 'premium');
+    tabStatsBtn.classList.toggle('active', tab === 'stats');
+    if (tab === 'stats') renderStats();
+  }
+
+  function init() {
+    load();
+    renderShop();
+    renderAchievements();
+    applySkin();
+    renderSkins();
+    updateStats();
+    updatePrestigeUI();
+    updateBoostUI();
+    updateMegaBoostUI();
+    updateShopExtras();
+    checkAchievements(true);
+
+    clickZoneEl.addEventListener('click', handleClick);
+    clickZoneEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(e); }
+    });
+
+    document.getElementById('tabShop').addEventListener('click', function () { switchTab('shop'); });
+    document.getElementById('tabAchievements').addEventListener('click', function () { switchTab('achievements'); });
+    document.getElementById('tabPremium').addEventListener('click', function () { switchTab('premium'); });
+    document.getElementById('tabStats').addEventListener('click', function () { switchTab('stats'); });
+
+    document.getElementById('prestigeBtn').addEventListener('click', function () {
+      if (prestigeGainAmount() < 1) return;
+      document.getElementById('confirmGain').textContent = '+' + formatNumber(prestigeGainAmount());
+      document.getElementById('prestigeConfirm').hidden = false;
+    });
+    document.getElementById('prestigeConfirmYes').addEventListener('click', function () {
+      document.getElementById('prestigeConfirm').hidden = true;
+      executePrestige();
+    });
+    document.getElementById('prestigeConfirmNo').addEventListener('click', function () {
+      document.getElementById('prestigeConfirm').hidden = true;
+    });
+    document.getElementById('boostBtn').addEventListener('click', buyBoost);
+    document.getElementById('megaBoostBtn').addEventListener('click', buyMegaBoost);
+    document.getElementById('hourBoostBtn').addEventListener('click', buyInstantHour);
+    document.getElementById('certBoostBtn').addEventListener('click', buyMasterCerts);
+    document.getElementById('dayBoostBtn').addEventListener('click', buyDayBoost);
+    document.getElementById('allAchBtn').addEventListener('click', buyAllAchievements);
+    document.getElementById('permBoostBtn').addEventListener('click', buyPermanentBoost);
+    document.getElementById('goldenWrench').addEventListener('click', clickGoldenWrench);
+    scheduleGoldenWrench();
+    document.getElementById('rustParasite').addEventListener('click', clickRustParasite);
+    if (state.rustAttachedAt) {
+      var rustEl = document.getElementById('rustParasite');
+      rustEl.style.top = '22%';
+      rustEl.style.left = '58%';
+      rustEl.hidden = false;
+    } else {
+      scheduleRustParasite();
+    }
+    document.querySelectorAll('#qtySelector .tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var v = btn.getAttribute('data-qty');
+        buyQty = v === 'max' ? 'max' : parseInt(v, 10);
+        document.querySelectorAll('#qtySelector .tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        renderShop();
+      });
+    });
+    document.getElementById('resetAllBtn').addEventListener('click', function () {
+      document.getElementById('resetConfirm').hidden = false;
+    });
+    document.getElementById('resetConfirmNo').addEventListener('click', function () {
+      document.getElementById('resetConfirm').hidden = true;
+    });
+    document.getElementById('resetConfirmYes').addEventListener('click', function () {
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(OLD_SAVE_KEY);
+      } catch (e) { /* Speicher nicht verfügbar */ }
+      state = freshState();
+      clearTimeout(goldenWrenchTimeout);
+      document.getElementById('goldenWrench').hidden = true;
+      document.getElementById('rustParasite').hidden = true;
+      document.getElementById('resetConfirm').hidden = true;
+      buyQty = 1;
+      document.querySelectorAll('#qtySelector .tab-btn').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-qty') === '1');
+      });
+      switchTab('shop');
+      renderShop();
+      renderAchievements();
+      applySkin();
+      renderSkins();
+      renderStats();
+      updateStats();
+      updatePrestigeUI();
+      updateBoostUI();
+      updateMegaBoostUI();
+      updateShopExtras();
+      try { location.reload(); } catch (e) { /* Reload evtl. in Sandbox blockiert, State ist trotzdem zurückgesetzt */ }
+    });
+
+    setInterval(function () {
+      var rate = totalProduction();
+      if (rate > 0) {
+        var delta = rate / 10;
+        state.money += delta;
+        state.totalEarned += delta;
+        state.runEarned += delta;
+        updateStats();
+      }
+    }, 100);
+
+    setInterval(function () {
+      renderShop();
+      updatePrestigeUI();
+      updateBoostUI();
+      updateMegaBoostUI();
+      updateShopExtras();
+      checkAchievements();
+      if (!document.getElementById('statsSection').hidden) renderStats();
+    }, 1000);
+
+    updateNewsTicker();
+    setInterval(updateNewsTicker, 30000);
+
+    setInterval(function () { state.lastSeen = Date.now(); save(); }, 5000);
+    window.addEventListener('beforeunload', function () { state.lastSeen = Date.now(); save(); });
+  }
+
+  function safeInit() {
+    try {
+      init();
+    } catch (err) {
+      var toast = document.getElementById('welcomeToast');
+      if (toast) {
+        toast.textContent = 'Fehler beim Start: ' + (err && err.message ? err.message : err);
+        toast.hidden = false;
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', safeInit);
+  } else {
+    safeInit();
+  }
+})();
+</script>
+</body>
+</html>

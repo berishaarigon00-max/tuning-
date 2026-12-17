@@ -179,6 +179,7 @@
 
   .income-line { text-align: center; margin: -6px 0 0; font-size: 13px; color: var(--text-secondary); }
   .income-line b { color: var(--text-primary); font-weight: 600; }
+  .income-line.counters { margin-top: 2px; font-size: 12px; }
 
   .prestige-panel {
     display: flex;

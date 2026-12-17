@@ -83,6 +83,7 @@
       </section>
 
       <p class="income-line">Einkommen: <b id="incomeValue">0 €</b> / Sek.</p>
+      <p class="income-line counters">🖱️ <b id="clickCount">0</b> Klicks · 🔁 <b id="sellCount">0</b>x verkauft</p>
       <p class="boost-line" id="boostLine"></p>
 
       <div class="tabs main-tabs">
@@ -488,7 +489,7 @@
     var gens = 0; WI.GENERATORS.forEach(function (g) { gens += s.owned[g.id]; });
     var rows = [['💰 Insgesamt verdient', money(s.totalEarned)], ['🔁 Diese Runde verdient', money(s.runEarned)],
       ['⏱️ Einkommen / Sek.', money(WI.prod(s, now()))], ['⚡ Einkommen / Klick', money(WI.click(s, now()))],
-      ['📈 Dauer-Multiplikator', 'x' + fmt(WI.permanentMult(s))], ['🖱️ Klicks', int(s.totalClicks)], ['📋 Aufträge erledigt', int(s.jobsDone)],
+      ['📈 Dauer-Multiplikator', 'x' + fmt(WI.permanentMult(s))], ['🖱️ Klicks gesamt', int(s.totalClicks)], ['👆 davon selbst getippt', int(s.totalClicks - s.autoClicks)], ['🤖 davon Autoklicker', int(s.autoClicks)], ['📋 Aufträge erledigt', int(s.jobsDone)],
       ['🔧 Goldene Schlüssel', int(s.wrenchClicks)], ['🦀 Rost entfernt', int(s.rustClicks)], ['🏗️ Ausbauten (Runde)', int(gens)],
       ['🛠️ Tuning-Upgrades gekauft', int(s.upgradesBought)], ['🏅 Meisterbriefe', int(s.mbEarned)], ['🔁 Werkstatt verkauft', int(s.prestigeCount) + 'x'],
       ['🌙 Offline-Limit', Math.round(WI.offlineCapSec(s) / 3600) + ' Std.'], ['📅 Tage gespielt', int(s.daysPlayed) + ' (Serie: ' + s.loginStreak + ')'],
@@ -626,6 +627,8 @@
     $('incomeValue').textContent = money(WI.prod(s, t));
     $('clickValueDisplay').textContent = fmt(WI.click(s, t));
     $('diamondChip').textContent = '💎 ' + int(s.diamonds);
+    $('clickCount').textContent = int(s.totalClicks);
+    $('sellCount').textContent = int(s.prestigeCount);
     $('totalEarned').textContent = 'Gesamt verdient: ' + money(s.totalEarned);
     var b = [];
     if (t < s.turboUntil) b.push('⚡ Turbo x2 · ' + dur(s.turboUntil - t));
@@ -663,7 +666,7 @@
       updateTop();
     }, 100);
     setInterval(function () {                    // 1x pro Sekunde: Automatik-Klicks, Listen, Erfolge
-      var a = WI.lvl(s, 'autoklick'); if (a) { WI.earn(s, WI.click(s, now()) * a); s.totalClicks += a; }
+      var a = WI.lvl(s, 'autoklick'); if (a) { WI.earn(s, WI.click(s, now()) * a); s.totalClicks += a; s.autoClicks += a; }
       refresh(); achievements();
     }, 1000);
     setInterval(ticker, 30000);

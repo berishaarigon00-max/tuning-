@@ -199,6 +199,7 @@
 
   .income-line { text-align: center; margin: -6px 0 0; font-size: 13px; color: var(--text-secondary); }
   .income-line b { color: var(--text-primary); font-weight: 600; }
+  .income-line.counters { margin-top: 2px; font-size: 12px; }
 
   .prestige-panel {
     display: flex;
@@ -519,6 +520,7 @@
       </section>
 
       <p class="income-line">Einkommen: <b id="incomeValue">0 €</b> / Sek.</p>
+      <p class="income-line counters">🖱️ <b id="clickCount">0</b> Klicks · 🔁 <b id="sellCount">0</b>x verkauft</p>
       <p class="boost-line" id="boostLine"></p>
 
       <div class="tabs main-tabs">
@@ -710,7 +712,7 @@ var WI = (function () {
     var s = { v: 3, money: 0, totalEarned: 0, runEarned: 0, owned: {}, upgrades: {}, ach: {},
       mbEarned: 0, mbSpent: 0, prestigeCount: 0, talents: {}, diamonds: 0, permCount: 0, offlineCount: 0,
       starter: false, starterOffered: false, turboUntil: 0, frenzyUntil: 0, rustAttachedAt: 0, skin: 'default', totalClicks: 0,
-      jobsDone: 0, wrenchClicks: 0, rustClicks: 0, upgradesBought: 0, diamondsBought: 0, purchases: {},
+      jobsDone: 0, autoClicks: 0, wrenchClicks: 0, rustClicks: 0, upgradesBought: 0, diamondsBought: 0, purchases: {},
       lastSeen: now, startedAt: now, lastLoginDay: '', loginStreak: 0, daysPlayed: 0, bestProd: 0 };
     GENERATORS.forEach(function (g) { s.owned[g.id] = 0; });
     TOOLS.forEach(function (t) { s.owned[t.id] = 0; });
@@ -1204,7 +1206,7 @@ var WI = (function () {
     var gens = 0; WI.GENERATORS.forEach(function (g) { gens += s.owned[g.id]; });
     var rows = [['💰 Insgesamt verdient', money(s.totalEarned)], ['🔁 Diese Runde verdient', money(s.runEarned)],
       ['⏱️ Einkommen / Sek.', money(WI.prod(s, now()))], ['⚡ Einkommen / Klick', money(WI.click(s, now()))],
-      ['📈 Dauer-Multiplikator', 'x' + fmt(WI.permanentMult(s))], ['🖱️ Klicks', int(s.totalClicks)], ['📋 Aufträge erledigt', int(s.jobsDone)],
+      ['📈 Dauer-Multiplikator', 'x' + fmt(WI.permanentMult(s))], ['🖱️ Klicks gesamt', int(s.totalClicks)], ['👆 davon selbst getippt', int(s.totalClicks - s.autoClicks)], ['🤖 davon Autoklicker', int(s.autoClicks)], ['📋 Aufträge erledigt', int(s.jobsDone)],
       ['🔧 Goldene Schlüssel', int(s.wrenchClicks)], ['🦀 Rost entfernt', int(s.rustClicks)], ['🏗️ Ausbauten (Runde)', int(gens)],
       ['🛠️ Tuning-Upgrades gekauft', int(s.upgradesBought)], ['🏅 Meisterbriefe', int(s.mbEarned)], ['🔁 Werkstatt verkauft', int(s.prestigeCount) + 'x'],
       ['🌙 Offline-Limit', Math.round(WI.offlineCapSec(s) / 3600) + ' Std.'], ['📅 Tage gespielt', int(s.daysPlayed) + ' (Serie: ' + s.loginStreak + ')'],
@@ -1342,6 +1344,8 @@ var WI = (function () {
     $('incomeValue').textContent = money(WI.prod(s, t));
     $('clickValueDisplay').textContent = fmt(WI.click(s, t));
     $('diamondChip').textContent = '💎 ' + int(s.diamonds);
+    $('clickCount').textContent = int(s.totalClicks);
+    $('sellCount').textContent = int(s.prestigeCount);
     $('totalEarned').textContent = 'Gesamt verdient: ' + money(s.totalEarned);
     var b = [];
     if (t < s.turboUntil) b.push('⚡ Turbo x2 · ' + dur(s.turboUntil - t));
@@ -1379,7 +1383,7 @@ var WI = (function () {
       updateTop();
     }, 100);
     setInterval(function () {                    // 1x pro Sekunde: Automatik-Klicks, Listen, Erfolge
-      var a = WI.lvl(s, 'autoklick'); if (a) { WI.earn(s, WI.click(s, now()) * a); s.totalClicks += a; }
+      var a = WI.lvl(s, 'autoklick'); if (a) { WI.earn(s, WI.click(s, now()) * a); s.totalClicks += a; s.autoClicks += a; }
       refresh(); achievements();
     }, 1000);
     setInterval(ticker, 30000);

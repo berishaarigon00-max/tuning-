@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14102a">
+<title>Bolzi Hoch!</title>
+<style>
+  html,body{margin:0;height:100%;background:#14102a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{display:block;margin:0 auto;height:100%;max-width:100%}
+  #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,16,42,.82);text-align:center;padding:24px}
+  #ui.hide{display:none}
+  h1{margin:0;font-size:44px;letter-spacing:1px;color:#ffd23f;text-shadow:0 4px 0 #b3471f}
+  p{margin:0;opacity:.85;line-height:1.45}
+  button{font:inherit;font-weight:700;font-size:20px;padding:14px 34px;border:0;border-radius:14px;background:#3ddc97;color:#10201a;box-shadow:0 5px 0 #23935f}
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 #23935f}
+  .small{font-size:14px;opacity:.7}
+  #score{position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;font-weight:800;font-size:24px;text-shadow:0 2px 0 #000a;pointer-events:none}
+  #best{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;font-size:14px;opacity:.75;pointer-events:none}
+  #pause{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;width:44px;height:44px;padding:0;font-size:18px;border-radius:50%;background:#ffffff22;color:#fff;box-shadow:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="score">0</div>
+<div id="best"></div>
+<button id="pause" aria-label="Pause">❚❚</button>
+<div id="ui">
+  <h1>Bolzi Hoch!</h1>
+  <p id="msg">Hüpf so hoch du kannst!<br>Handy kippen oder links/rechts tippen.</p>
+  <button id="go">Los geht's</button>
+  <p class="small">Federn 🟡 = Supersprung · Braune Platten zerbrechen<br>Weiche den Gewitterwolken aus!</p>
+</div>
+<script>
+(() => {
+  const W = 400, H = 700;
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const scale = Math.min(innerWidth / W, innerHeight / H);
+    cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+    cv.width = W * dpr; cv.height = H * dpr;
+  }
+  addEventListener('resize', resize); resize();
+
+  // ---- Zustand ----
+  const G = 0.38, JUMP = -12.2, SPRING = -21, PW = 64, PH = 14;
+  let p, plats, clouds, parts, camY, score, best = +localStorage.getItem('bolzi-best') || 0;
+  let state = 'menu', tilt = 0, touchDir = 0, keys = {}, hiY, stars;
+  $('best').textContent = best ? 'Rekord ' + best : '';
+
+  function reset() {
+    p = { x: W / 2 - 18, y: H - 120, vx: 0, vy: JUMP, w: 36, h: 36, face: 1, squash: 0 };
+    plats = []; clouds = []; parts = []; camY = 0; score = 0; hiY = p.y;
+    plats.push(mk(W / 2 - PW / 2, H - 60, 'n'));
+    let y = H - 60;
+    while (y > -H) { y -= gap(); plats.push(newPlat(y)); }
+    stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3, s: Math.random() * .4 + .1 }));
+  }
+  const mk = (x, y, t) => ({ x, y, t, vx: t === 'm' ? (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 1.2) : 0, spring: false, broken: false, fall: 0 });
+  const diff = () => Math.min(1, score / 6000);
+  const gap = () => 55 + Math.random() * (40 + diff() * 70);
+  function newPlat(y) {
+    const r = Math.random(), d = diff();
+    let t = 'n';
+    if (r < 0.12 + d * 0.2) t = 'm'; else if (r < 0.2 + d * 0.25) t = 'b';
+    const pl = mk(Math.random() * (W - PW), y, t);
+    if (t !== 'b' && Math.random() < 0.08) pl.spring = true;
+    if (t === 'b') plats.push(mk(Math.random() * (W - PW), y - 25, 'n')); // immer erreichbar
+    if (score > 1500 && Math.random() < 0.04 + d * 0.05) clouds.push({ x: Math.random() * (W - 60), y: y - 40, vx: (Math.random() < .5 ? -1 : 1) * .8, t: 0 });
+    return pl;
+  }
+
+  // ---- Steuerung ----
+  addEventListener('keydown', e => keys[e.key] = true);
+  addEventListener('keyup', e => keys[e.key] = false);
+  function touch(e) {
+    if (state !== 'play') return;
+    const t = e.touches[0]; if (!t) { touchDir = 0; return; }
+    touchDir = t.clientX < innerWidth / 2 ? -1 : 1;
+  }
+  cv.addEventListener('touchstart', e => { e.preventDefault(); touch(e); }, { passive: false });
+  cv.addEventListener('touchmove', e => { e.preventDefault(); touch(e); }, { passive: false });
+  cv.addEventListener('touchend', e => { e.preventDefault(); touch(e); }, { passive: false });
+  cv.addEventListener('mousedown', e => { touchDir = e.clientX < innerWidth / 2 ? -1 : 1; });
+  addEventListener('mouseup', () => touchDir = 0);
+  let tiltOn = false;
+  function onTilt(e) { if (e.gamma != null) { tiltOn = true; tilt = Math.max(-1, Math.min(1, e.gamma / 25)); } }
+  async function askTilt() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+        if (await DeviceOrientationEvent.requestPermission() !== 'granted') return;
+      }
+      addEventListener('deviceorientation', onTilt);
+    } catch (_) {}
+  }
+
+  // ---- Sound (klein, ohne Dateien) ----
+  let ac;
+  function beep(f, d = .08, type = 'square', v = .06, slide = 0) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f; if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, ac.currentTime + d);
+      g.gain.value = v; g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch (_) {}
+  }
+
+  function puff(x, y, col, n = 8) {
+    for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 4, vy: -Math.random() * 3, l: 30, col });
+  }
+
+  // ---- Spiellogik ----
+  function update() {
+    let dir = (keys.ArrowLeft || keys.a ? -1 : 0) + (keys.ArrowRight || keys.d ? 1 : 0) + touchDir;
+    let target = (dir ? Math.sign(dir) : (tiltOn ? tilt : 0)) * 6.5;
+    p.vx += (target - p.vx) * 0.22;
+    if (Math.abs(p.vx) > .3) p.face = Math.sign(p.vx);
+    p.x += p.vx; p.vy += G; p.y += p.vy;
+    if (p.x + p.w < 0) p.x = W; if (p.x > W) p.x = -p.w;
+    p.squash *= .85;
+
+    if (p.vy > 0) for (const pl of plats) {
+      if (pl.broken) continue;
+      if (p.x + p.w - 6 > pl.x && p.x + 6 < pl.x + PW && p.y + p.h > pl.y && p.y + p.h - p.vy <= pl.y + 4) {
+        if (pl.t === 'b') { pl.broken = true; beep(140, .15, 'sawtooth', .05, .5); puff(pl.x + PW / 2, pl.y, '#a0673a', 10); continue; }
+        p.y = pl.y - p.h;
+        if (pl.spring && p.x + p.w / 2 > pl.x + PW / 2 - 16 && p.x + p.w / 2 < pl.x + PW / 2 + 16) { p.vy = SPRING; beep(300, .3, 'sine', .08, 3); puff(pl.x + PW / 2, pl.y, '#ffd23f', 12); }
+        else { p.vy = JUMP; beep(420, .09, 'square', .04, 1.6); }
+        p.squash = 1; break;
+      }
+    }
+    for (const pl of plats) {
+      if (pl.t === 'm') { pl.x += pl.vx; if (pl.x < 0 || pl.x > W - PW) pl.vx *= -1; }
+      if (pl.broken) { pl.fall += .5; pl.y += pl.fall; }
+    }
+    for (const c of clouds) {
+      c.x += c.vx; c.t++; if (c.x < 0 || c.x > W - 60) c.vx *= -1;
+      if (p.x + p.w - 8 > c.x + 6 && p.x + 8 < c.x + 54 && p.y + p.h - 6 > c.y + 6 && p.y + 6 < c.y + 34) return die('Vom Blitz getroffen! ⚡');
+    }
+    // Kamera
+    const line = H * 0.42;
+    if (p.y < line) {
+      const dy = line - p.y; p.y = line; camY += dy;
+      for (const pl of plats) pl.y += dy; for (const c of clouds) c.y += dy; for (const q of parts) q.y += dy;
+      for (const s of stars) { s.y += dy * s.s; if (s.y > H) { s.y -= H; s.x = Math.random() * W; } }
+      score = Math.max(score, Math.floor(camY / 3));
+    }
+    plats = plats.filter(pl => pl.y < H + 40); clouds = clouds.filter(c => c.y < H + 40);
+    let top = Math.min(...plats.map(pl => pl.y));
+    while (top > -40) { top -= gap(); plats.push(newPlat(top)); }
+    for (const q of parts) { q.x += q.vx; q.y += q.vy; q.vy += .15; q.l--; }
+    parts = parts.filter(q => q.l > 0);
+    if (p.y > H + 40) die('Abgestürzt!');
+  }
+
+  function die(why) {
+    if (state !== 'play') return;
+    state = 'over'; beep(400, .5, 'triangle', .07, .25);
+    const neu = score > best;
+    if (neu) { best = score; localStorage.setItem('bolzi-best', best); }
+    $('best').textContent = 'Rekord ' + best;
+    $('msg').innerHTML = why + '<br><b style="font-size:30px">' + score + '</b> Punkte' + (neu ? '<br>🏆 Neuer Rekord!' : '<br>Rekord: ' + best);
+    $('go').textContent = 'Nochmal';
+    $('ui').classList.remove('hide');
+  }
+
+  // ---- Zeichnen ----
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const t = Math.min(1, camY / 40000);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, `hsl(${255 - t * 40},55%,${10 + t * 3}%)`); g.addColorStop(1, `hsl(${280 - t * 60},50%,${22 - t * 6}%)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    for (const s of stars) { ctx.globalAlpha = .3 + s.s; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    for (const pl of plats) {
+      const col = pl.t === 'm' ? ['#4cc9f0', '#2a86a8'] : pl.t === 'b' ? ['#c58b54', '#7d5530'] : ['#3ddc97', '#23935f'];
+      ctx.save(); ctx.translate(pl.x, pl.y);
+      if (pl.broken) { ctx.rotate(.3); ctx.globalAlpha = .7; }
+      ctx.fillStyle = col[1]; rr(0, 4, PW, PH, 7); ctx.fill();
+      ctx.fillStyle = col[0]; rr(0, 0, PW, PH - 2, 7); ctx.fill();
+      if (pl.t === 'b') { ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PW / 2 - 4, 0); ctx.lineTo(PW / 2 + 3, 6); ctx.lineTo(PW / 2 - 2, 12); ctx.stroke(); }
+      if (pl.spring) {
+        ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#b38a00'; ctx.lineWidth = 2;
+        ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(PW / 2 - 9, -3 - i * 5); ctx.lineTo(PW / 2 + 9, -5 - i * 5); } ctx.stroke();
+        rr(PW / 2 - 11, -17, 22, 5, 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (const c of clouds) {
+      ctx.fillStyle = '#3b3f5c';
+      for (const [dx, dy, r] of [[14, 22, 14], [30, 14, 17], [46, 22, 13], [30, 26, 14]]) { ctx.beginPath(); ctx.arc(c.x + dx, c.y + dy, r, 0, 7); ctx.fill(); }
+      if ((c.t >> 4) % 3 === 0) { ctx.strokeStyle = '#ffe66d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(c.x + 30, c.y + 36); ctx.lineTo(c.x + 24, c.y + 48); ctx.lineTo(c.x + 33, c.y + 48); ctx.lineTo(c.x + 26, c.y + 62); ctx.stroke(); }
+    }
+    for (const q of parts) { ctx.globalAlpha = q.l / 30; ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, 4, 4); }
+    ctx.globalAlpha = 1;
+    drawBolzi();
+    $('score').textContent = score;
+  }
+
+  // Bolzi: runde orange Mutter-Figur mit Antenne
+  function drawBolzi() {
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, s = p.squash * .25;
+    ctx.save(); ctx.translate(cx, cy + s * 10); ctx.scale(1 + s, 1 - s); ctx.scale(p.face, 1);
+    // Füße
+    ctx.fillStyle = '#7a2f12'; rr(-13, 14, 10, 6, 3); ctx.fill(); rr(3, 14, 10, 6, 3); ctx.fill();
+    // Körper (Sechseck)
+    ctx.fillStyle = '#ff8c42'; ctx.strokeStyle = '#b3471f'; ctx.lineWidth = 3;
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 18, Math.sin(a) * 18); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Antenne
+    ctx.strokeStyle = '#b3471f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(3, -26); ctx.stroke();
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(3, -27, 3.5, 0, 7); ctx.fill();
+    // Visier & Auge
+    ctx.fillStyle = '#14102a'; rr(-6, -7, 20, 11, 5); ctx.fill();
+    ctx.fillStyle = '#4cc9f0'; ctx.beginPath(); ctx.arc(7, -2, 3.2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(8, -3, 1.1, 0, 7); ctx.fill();
+    // Wange
+    ctx.fillStyle = '#ff5d73aa'; ctx.beginPath(); ctx.arc(-9, 6, 3, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- Loop ----
+  let last = 0, acc = 0;
+  function loop(ts) {
+    const dt = Math.min(100, ts - (last || ts)); last = ts;
+    if (state === 'play') { acc += dt; while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; if (state !== 'play') break; } }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  $('go').onclick = () => { askTilt(); beep(600, .05); reset(); state = 'play'; acc = 0; $('ui').classList.add('hide'); };
+  $('pause').onclick = () => {
+    if (state === 'play') { state = 'pause'; $('msg').innerHTML = 'Pause<br>' + score + ' Punkte'; $('go').textContent = 'Weiter'; $('ui').classList.remove('hide');
+      $('go').onclick = resume; }
+  };
+  function resume() { state = 'play'; last = 0; acc = 0; $('ui').classList.add('hide'); $('go').onclick = start; }
+  function start() { askTilt(); beep(600, .05); reset(); state = 'play'; acc = 0; $('ui').classList.add('hide'); }
+  $('go').onclick = start;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) $('pause').onclick(); });
+  reset(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0f">
+<title>Update available: me.</title>
+<meta name="description" content="Alle meine Links an einem Ort.">
+<style>
+  /* ============ HIER ANPASSEN: Farben ============ */
+  :root{
+    --bg:#0d0d0f;       /* Hintergrund */
+    --card:#18181b;     /* Karten */
+    --text:#ececf1;     /* Schrift */
+    --muted:#8a8a90;    /* graue Schrift */
+    --accent:#a3263f;   /* Burgund (Marineblau: #2f55a0) */
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:520px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 20px 48px;display:flex;flex-direction:column;align-items:center}
+  .avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--accent);border:3px solid var(--accent)}
+  h1{margin:18px 0 4px;font-size:24px;letter-spacing:.3px}
+  .tag{margin:0;color:var(--muted);font-size:15px;text-align:center;line-height:1.45}
+  .tag b{color:var(--accent)}
+  .links{width:100%;margin-top:30px;display:flex;flex-direction:column;gap:12px}
+  a.link{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px;background:var(--card);border:1px solid #26262b;border-radius:16px;color:var(--text);text-decoration:none;font-weight:600;font-size:16px;transition:transform .12s,border-color .2s}
+  a.link:hover{border-color:var(--accent)}
+  a.link:active{transform:scale(.98)}
+  .ico{flex:0 0 44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#222227;font-size:22px;overflow:hidden}
+  .ico img{width:100%;height:100%;object-fit:cover}
+  .txt{flex:1;min-width:0}
+  .txt small{display:block;color:var(--muted);font-weight:500;font-size:13px;margin-top:2px}
+  .arrow{color:var(--muted);font-size:18px}
+  a.link.feat{border-color:var(--accent);background:linear-gradient(0deg,#1d1012,#1d1012)}
+  .soon{opacity:.45;pointer-events:none}
+  .notes{width:100%;margin-top:34px;padding:18px 20px;border-radius:16px;border:1px dashed #2c2c32;color:var(--muted);font-size:14px;line-height:1.7}
+  .notes h2{margin:0 0 6px;font-size:13px;letter-spacing:3px;color:var(--text)}
+  .notes .p{color:var(--accent);font-weight:800}
+  footer{margin-top:34px;color:#55555c;font-size:12px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<main>
+  <!-- ============ HIER ANPASSEN: Profil ============ -->
+  <!-- Profilbild: ersetze das div durch <img class="avatar" src="profil.jpg" alt=""> und lege profil.jpg in diesen Ordner -->
+  <div class="avatar">A</div>
+  <h1>DEIN NAME</h1>
+  <p class="tag">Update available: <b>me.</b><br>Apps · Tuning · Merch</p>
+
+  <div class="links" id="links"></div>
+
+  <div class="notes">
+    <h2>PATCH NOTES</h2>
+    <div id="notes"></div>
+  </div>
+
+  <footer>v2.0 · SELF MADE</footer>
+</main>
+
+<script>
+/* ============ HIER ANPASSEN: deine Links ============
+   title  = Text auf dem Button
+   sub    = kleiner grauer Text darunter (optional)
+   url    = Link
+   icon   = Emoji ODER Bild-Adresse (z. B. "shop.jpg")
+   feat   = true → Button wird hervorgehoben
+   soon   = true → Button ist ausgegraut ("kommt bald")
+*/
+const LINKS = [
+  { title: "Merch Shop",      sub: "Update available: me. – Hoodies", url: "https://DEIN-SHOP-LINK",                  icon: "🛍️", feat: true, soon: true },
+  { title: "Instagram",       sub: "@DEIN_NAME",                      url: "https://instagram.com/DEIN_NAME",          icon: "📸" },
+  { title: "TikTok",          sub: "@DEIN_NAME",                      url: "https://www.tiktok.com/@DEIN_NAME",        icon: "🎵" },
+  { title: "WhatsApp",        sub: "Schreib mir",                     url: "https://wa.me/49DEINENUMMER",              icon: "💬" },
+  { title: "Werkstatt Idle",  sub: "Mein Spiel – bald im Play Store", url: "https://play.google.com/store/apps/details?id=de.werkstattidle.app", icon: "🔧", soon: true },
+  { title: "Bolzi Hoch!",     sub: "Kostenloses Browser-Spiel",       url: "../bolzi-hoch/",                           icon: "🚀" },
+];
+
+/* ============ HIER ANPASSEN: Patch Notes ============ */
+const NOTES = [
+  "+ more discipline",
+  "+ new goals unlocked",
+  "– removed: doubt",
+  "✓ fixed: giving up",
+];
+
+const box = document.getElementById('links');
+for (const l of LINKS) {
+  const a = document.createElement('a');
+  a.className = 'link' + (l.feat ? ' feat' : '') + (l.soon ? ' soon' : '');
+  a.href = l.url; a.target = l.url.startsWith('http') ? '_blank' : '_self'; a.rel = 'noopener';
+  const isImg = /\.(png|jpe?g|webp|gif|svg)$/i.test(l.icon) || l.icon.startsWith('http');
+  a.innerHTML = `<span class="ico">${isImg ? `<img src="${l.icon}" alt="">` : l.icon}</span>
+    <span class="txt">${l.title}${l.soon ? ' · bald' : ''}${l.sub ? `<small>${l.sub}</small>` : ''}</span><span class="arrow">›</span>`;
+  box.appendChild(a);
+}
+document.getElementById('notes').innerHTML = NOTES.map(n => n.replace(/^([+✓])/, '<span class="p">$1</span>')).join('<br>');
+</script>
+</body>
+</html>
